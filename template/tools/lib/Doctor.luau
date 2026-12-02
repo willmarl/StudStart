@@ -1,0 +1,105 @@
+--!nocheck
+--[[
+	The hard rules as checks (tools/doctor). Each finding: { level = "fail" | "warn", rule, where, fix }.
+	  emoji        no emoji anywhere in src/ (UI text, configs, comments shipped in strings)
+	  flat-image   StudKit Core/Assets never shadows a Core/Icons key with a different (flat) image
+	  prices       every Robux item ends in 9 (from R$ 19), named, packs cheaper per unit as they grow
+	  generated    the Registry / project file match the manifests (else: lune run generate)
+	  product-id   items still at id 0 (warn; fail with --launch)
+	  todo         `TODO(agent)` markers left (warn; fail with --launch)
+	Run from the game folder (paths relative to it).
+]]
+
+local fs = require("@lune/fs")
+local Loader = require("./Loader")
+local Gen = require("./Gen")
+local Checks = require("./Checks")
+
+local Doctor = {}
+
+local function walk(dir: string, fn: (string) -> ())
+	for _, name in fs.readDir(dir) do
+		local full = dir .. "/" .. name
+		if fs.isDir(full) then
+			walk(full, fn)
+		elseif string.match(name, "%.luau$") then
+			fn(full)
+		end
+	end
+end
+
+-- Emoji: pictographs, dingbats, symbols & arrows ranges, variation selector 16.
+local function hasEmoji(line: string): boolean
+	local ok, found = pcall(function()
+		for _, cp in utf8.codes(line) do
+			if (cp >= 0x1F000 and cp <= 0x1FAFF) or (cp >= 0x2600 and cp <= 0x27BF) or cp == 0xFE0F or (cp >= 0x2B00 and cp <= 0x2BFF) then
+				return true
+			end
+		end
+		return false
+	end)
+	return ok and found
+end
+
+local function idsOf(path: string): { [string]: string }
+	local out = {}
+	if not fs.isFile(path) then
+		return out
+	end
+	for k, id in string.gmatch(fs.readFile(path), "\n%s*([%w_]+)%s*=%s*\"(rbxassetid://%d+)\"") do
+		out[k] = id
+	end
+	return out
+end
+
+function Doctor.run(opts: any?): { any }
+	local o = opts or {}
+	local found = {}
+	local function add(level, rule, where, fix)
+		table.insert(found, { level = level, rule = rule, where = where, fix = fix })
+	end
+
+	walk("src", function(path)
+		local n = 0
+		for line in string.gmatch(fs.readFile(path) .. "\n", "([^\n]*)\n") do
+			n += 1
+			if hasEmoji(line) then
+				add("fail", "emoji", `{path}:{n}`, "use a StudKit icon key (icon = \"gift\") or plain words")
+			end
+			if string.find(line, "TODO(agent)", 1, true) then
+				add(if o.launch then "fail" else "warn", "todo", `{path}:{n}`, (string.gsub(line, "^%s*", "")))
+			end
+		end
+	end)
+
+	local kit = "src/shared/UI/StudKit/Core"
+	local assets, icons = idsOf(kit .. "/Assets.luau"), idsOf(kit .. "/Icons.luau")
+	for k, id in assets do
+		if icons[k] and icons[k] ~= id then
+			add("fail", "flat-image", `{kit}/Assets.luau: {k}`, `set Assets.{k} = Icons.{k} ({icons[k]}): Icon looks in Assets first`)
+		end
+	end
+
+	local ok, stale = Gen.fresh(".")
+	if not ok then
+		add("fail", "generated", table.concat(stale, ", "), "lune run generate")
+	end
+
+	local shared = Checks.sharedTree()
+	local okStore, StoreMath = pcall(Loader.require, shared.Core.StoreMath)
+	if okStore then
+		for _, p in StoreMath.problems() do
+			add("fail", "prices", p, "prices end in 9 (R$ 19, 29, 49, 99...); bigger packs cheaper per unit")
+		end
+		for _, item in StoreMath.items() do
+			if item.id == 0 then
+				add(if o.launch then "fail" else "warn", "product-id", `{item.kind} {item.key} (R$ {item.price})`, "create it on Roblox, then its id in Config/ProductIds")
+			end
+		end
+	else
+		add("fail", "prices", "StoreMath", tostring(StoreMath))
+	end
+	return found
+end
+
+return Doctor

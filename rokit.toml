@@ -1,0 +1,8 @@
+# Tools for StudKit, managed by Rokit (https://github.com/rojo-rbx/rokit).
+# Run `rokit install` once in this folder to fetch them.
+
+[tools]
+rojo = "rojo-rbx/rojo@7.7.1"
+lune = "lune-org/lune@0.11.1"
+wally = "UpliftGames/wally@0.3.2"
+stylua = "JohnnyMorganz/StyLua@2.0.2"

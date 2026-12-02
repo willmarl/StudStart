@@ -1,0 +1,16 @@
+# Place files (rebuilt from these files with rojo; never committed)
+build/
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+*AutoSave*
+# Wally packages: `wally install` rebuilds them from wally.toml
+Packages/
+sourcemap.json
+# Secrets live in environment variables, never in files
+.env
+.env.*
+Thumbs.db
+desktop.ini
+.DS_Store

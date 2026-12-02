@@ -1,0 +1,8 @@
+.tmp/
+build/
+Packages/
+*.rbxl
+*.rbxl.lock
+
+# agent worktrees and local Claude settings
+.claude/

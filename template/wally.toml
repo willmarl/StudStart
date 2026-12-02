@@ -1,0 +1,12 @@
+[package]
+name = "studstart/{{gameSlug}}"
+version = "0.1.0"
+registry = "https://github.com/UpliftGames/wally-index"
+realm = "shared"
+private = true
+
+# React-lua for the UI (src/shared/UI/StudKit; its Packages.luau points at
+# ReplicatedStorage.Packages). `wally install` puts them in Packages/ (git-ignored).
+[dependencies]
+React = "jsdotlua/react@17.2.1"
+ReactRoblox = "jsdotlua/react-roblox@17.2.1"

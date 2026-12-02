@@ -1,0 +1,4 @@
+# Generated files are compared byte for byte (lune run doctor): keep LF everywhere
+* text=auto eol=lf
+*.png binary
+*.rbxl binary
