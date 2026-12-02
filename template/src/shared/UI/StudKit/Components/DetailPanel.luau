@@ -12,6 +12,7 @@ local Provider = require(script.Parent.Parent.Core.Provider)
 local Motion = require(script.Parent.Parent.Core.Motion)
 local Sound = require(script.Parent.Parent.Core.Sound)
 local MenuLayout = require(script.Parent.Parent.Core.MenuLayout)
+local World = require(script.Parent.Parent.Core.World)
 local Inset = require(script.Parent.Parent.Primitives.Inset)
 local StrokedText = require(script.Parent.Parent.Primitives.StrokedText)
 local Button = require(script.Parent.Button)
@@ -138,6 +139,18 @@ local function DetailPanel(props: any)
 		end
 	end
 
+	-- the title: one line (shrunk down to 70% by StrokedText fit), else MenuLayout.fitText's best of
+	-- one smaller line or two, once the panel has measured its width
+	local titleFit: any = { text = props.title or "", size = theme.textSize.lg, lines = 1 }
+	if measured and props.title then
+		local roomW = measured.X - 2 * pad
+		local one = World.textWidth(props.title, theme.textSize.lg * 0.7)
+		if one > roomW then
+			titleFit = MenuLayout.fitText(props.title, theme.textSize.lg, roomW, titleH, 0.7)
+			titleFit.small = true
+		end
+	end
+
 	-- the action stack, bottom-up
 	local buttons: any = {}
 	local stackH = #list * buttonH + math.max(0, #list - 1) * gap
@@ -231,11 +244,14 @@ local function DetailPanel(props: any)
 			BackgroundTransparency = 1,
 			ZIndex = 3,
 		}, {
+			-- (a long name: MenuLayout.fitText, one line or two inside the title's height, so it is
+			-- never cut to its first word. fit alone wraps a TextScaled label onto a hidden line:
+			-- "Golden Block Straight" drew as "Golden Block")
 			Title = e(StrokedText, {
-				Text = props.title or "",
-				TextSize = theme.textSize.lg,
+				Text = titleFit.text,
+				TextSize = titleFit.size,
 				Size = UDim2.new(1, 0, 0, titleH),
-				fit = true,
+				fit = titleFit.lines == 1 and not titleFit.small,
 			}),
 			-- (laid out at its asked-for height and scaled about its top centre when the panel is short)
 			Card = if props.card
