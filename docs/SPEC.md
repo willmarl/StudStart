@@ -129,8 +129,9 @@ Output is short and machine-readable first (a summary line), human-readable seco
 
 ## The catalog (first set)
 Universal (the `base` preset): `rewards` (the grant + reward popup), `daily` (calendar, Skip Day /
-Unlock All), `playtime` (gifts), `quests`, `spin` (wheel, odds, pity), `freerewards` (like + group
-chest), `friendboost`, `leaderboards` (world boards, scrolling top 50), `starterpack`, `settings`.
+Unlock All), `playtime` (gifts), `quests`, `spin` (wheel, odds, pity), `freerewards` (like + group,
+a chest station in the world), `friendboost`, `leaderboards` (world boards, scrolling top 50),
+`starterpack`, `settings`.
 Simulator: `pets` (pets, equip, storage), `crates` (bronze/silver/gold world stations, the crate
 window with x1 / x10 / Auto, the results popup), `inventory`, `rebirth`, `afkpit`, `minigames`.
 Later: the roguelite run loop and the Hub + Match places (from HarvestHex), the trailer director.

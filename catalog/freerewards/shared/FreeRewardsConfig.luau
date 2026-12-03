@@ -31,6 +31,9 @@ FreeRewardsConfig.text = {
 	complete = "Complete:",
 	like = { title = "Like the Game!", sub = "Tap the thumbs up", button = "Like", done = "Thank you!" },
 	join = { title = "Join the Group!", button = "Join", done = "Joined!", soon = "Coming soon" },
+	-- the station in the world (shared/FreeStation): the plate's label, its sub once claimed,
+	-- the badge over the chest while unclaimed
+	station = { title = "FREE REWARDS", sub = "Like + join the group", claimed = "Claimed", badge = "FREE!" },
 }
 
 return FreeRewardsConfig

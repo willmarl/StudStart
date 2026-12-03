@@ -1,6 +1,7 @@
 --[[
 	The "Free Rewards" window (manifest `windows.freerewards`; StudKit MENUS M11 "Free reward with
-	tasks"). Ported from HarvestHex UI/CommunityWindow. Props: { onClose, open, push, save, settings, arg }.
+	tasks"). Ported from HarvestHex UI/CommunityWindow. It opens from the station's plate in the world
+	(client/FreeRewardsClient; no HUD entry). Props: { onClose, open, push, save, settings, arg }.
 	  left    the reward card (ItemCard on a sunburst, "FREE!"): what it pays, dark once claimed
 	  right   "Complete:" and two task rows; the whole row is the tap target (the 36 px floor):
 	            Like the Game!   only an ask: its button thanks you, NO reward, gates nothing
@@ -32,6 +33,7 @@ local RewardMath = require(Shared.Core.RewardMath)
 local Game = require(Shared.Config.Game)
 local Config = require(Shared.Features.freerewards.FreeRewardsConfig)
 local FreeRewardsMath = require(Shared.Features.freerewards.FreeRewardsMath)
+local FreeRewardsState = require(script.Parent.FreeRewardsState)
 
 local e = React.createElement
 local T = Config.text
@@ -95,6 +97,14 @@ return function(props: any)
 	local claimedNow, setClaimed = React.useState(false)
 	local claimed = claimedNow or (save.FreeRewards and save.FreeRewards.Claimed == true)
 
+	-- the plate watcher (client/FreeRewardsClient) closes this window on stepping off only while
+	-- it's this one
+	React.useEffect(function()
+		FreeRewardsState.open = true
+		return function()
+			FreeRewardsState.open = false
+		end
+	end, {})
 	React.useEffect(function()
 		local alive = true
 		local function refresh()
