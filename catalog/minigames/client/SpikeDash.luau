@@ -1,13 +1,14 @@
 --[[
-	Spike Dash: an endless side-scrolling runner in the quarry (Art.scene "day"). Your avatar
+	Spike Dash: an endless side-scrolling runner (its look: MinigameSkin.SpikeDash). Your avatar
 	(UI/Minigames/Avatar, side view) runs along the ground:
 	  jump        Space, W, Up, gamepad A, a tap / click on the field; once more in the air
 	              (a double jump, DoubleJump), then a press just before landing is buffered
 	  dash / roll S, Down, Ctrl, gamepad X, the touch Roll button: in the air a straight dash
 	              down (DashFall) that rolls on landing; on the ground a roll (RollTime) at
-	              RollScale of your height, under the flying drills
-	Obstacles: 1-3 metal spikes, an angry bomb, and from FlyerFrom seconds a flying drill at
-	head height (roll under it, or clear it with a well-timed double jump). A hit costs one
+	              RollScale of your height, under the flyers
+	Obstacles (the skin's hazards: row, ball, flyer): a row of 1-3 spikes, a ball (a bomb), and
+	from FlyerFrom seconds a flyer at head height (roll under it, or clear it with a well-timed
+	double jump). A hit costs one
 	of 3 hearts and gives Invulnerable seconds of flashing safety; no hearts = game over.
 	It speeds up (Config/Minigames SpikeDash.Speed). Score = distance x Points: the run's
 	speed is a time-only curve (jumps, rolls and hits never change it), the same curve the
@@ -19,7 +20,9 @@
 	obstacles come from a pool, the scene's layers slide (Art.scene).
 ]]
 
-local MinigameMath = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Features"):WaitForChild("minigames"):WaitForChild("MinigameMath"))
+local Features = game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Features"):WaitForChild("minigames")
+local MinigameMath = require(Features:WaitForChild("MinigameMath"))
+local Skin = require(Features:WaitForChild("MinigameSkin"))
 
 local Art = require(script.Parent.Art)
 local Avatar = require(script.Parent.Avatar)
@@ -41,14 +44,16 @@ function SpikeDash.new(canvas: Frame, g: any, rng: Random)
 	local world = Art.box(canvas, { Name = "World", Anchor = Vector2.new(0, 0), Position = UDim2.fromScale(0, 0), Transparency = 1, Z = 1 })
 	self.world = world
 	self.field = Art.Field.new(canvas)
-	self.scene = Art.scene(world, self.field, "day", g.Ground)
+	local skin = Skin.of("SpikeDash") or {}
+	local hz = skin.hazards or {}
+	self.scene = Art.scene(world, self.field, skin, g.Ground)
 	self.pool = Art.Pool.new(function(key: any)
 		if key == "bomb" then
-			return Art.bomb(world)
+			return Art.make(hz.ball or "bomb", world)
 		elseif key == "flyer" then
-			return Art.flyer(world)
+			return Art.make(hz.flyer or "rocket", world)
 		end
-		return Art.spikes(world, key, g.SpikeW)
+		return Art.make(hz.row or "spikes", world, { n = key, unit = g.SpikeW })
 	end)
 	for _, key in { 1, 2, 3, "bomb", "flyer" } do
 		self.pool:warm(key, 2)
@@ -101,7 +106,7 @@ end
 local function spawn(self)
 	local g, rng = self.g, self.rng
 	local o: any = { pos = self.nextAt }
-	-- the mix gets meaner the longer you last (MinigameMath.spikeMix): more drills and bombs,
+	-- the mix gets meaner the longer you last (MinigameMath.spikeMix): more flyers and bombs,
 	-- less spare room between obstacles
 	local spread, bombShare, flyerShare = MinigameMath.spikeMix(g, self.t)
 	if self.t >= g.FlyerFrom and rng:NextNumber() < flyerShare then
@@ -223,11 +228,11 @@ function SpikeDash:Render(dt: number?)
 		local f = o.frame
 		if o.kind == "bomb" then
 			field:place(f, left + o.w / 2, g.Ground - o.h / 2, o.w, o.h)
-			Art.flicker(f, self.anim + o.pos)
+			Art.animate(f, self.anim + o.pos)
 		elseif o.kind == "flyer" then
 			local bob = math.sin((self.anim + o.pos) * 7) * 0.5
 			field:place(f, left + o.w / 2, g.Ground - g.Flyer.Y + bob, o.w, o.h)
-			Art.flicker(f, self.anim + o.pos)
+			Art.animate(f, self.anim + o.pos)
 		else
 			field:place(f, left + o.w / 2, g.Ground, o.w, o.h)
 		end

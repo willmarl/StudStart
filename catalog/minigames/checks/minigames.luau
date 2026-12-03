@@ -3,6 +3,9 @@
 	The Mini Games' checks (ported from DigPower's tools/lib/MinigameChecks; run by the game's
 	`lune run check`; ctx: docs/CONTRACT.md "Checks"):
 	  - the config: three games, their saved store names, tiers that rise
+	  - the skin (shared/MinigameSkin): complete for every game, every kind and scene layer it
+	    names has an Art draw, every palette has every colour Art reads, and the window, the
+	    games and the arcade take every themed name and colour from it
 	  - the score clamp per game: zero before play, rising, never below what the client's games
 	    can really score in that time (their own stepping, replayed), the finish rules
 	  - the moves are fair and never raise the score rate (the score lines are the time-only
@@ -39,7 +42,7 @@ return function(ctx)
 	local ids = {}
 	for _, g in C.Games do
 		ids[g.Id] = true
-		check(P .. `{g.Id}: a name, one line and its own store ("Mini_{g.Id}_v1")`, type(g.Name) == "string" and type(g.Description) == "string" and g.Store == `Mini_{g.Id}_v1`)
+		check(P .. `{g.Id}: its own store ("Mini_{g.Id}_v1"); no looks in the config (names and colours are the skin's)`, g.Store == `Mini_{g.Id}_v1` and g.Name == nil and g.Description == nil and g.Color == nil)
 		local rising = true
 		for i = 2, #g.Tiers do
 			local a, b = g.Tiers[i - 1], g.Tiers[i]
@@ -53,7 +56,134 @@ return function(ctx)
 	check(P .. "Spike Dash, Drone Flight, Gem Catch", ids.SpikeDash and ids.DroneFlight and ids.GemCatch)
 	check(P .. "unknown ids are refused", M.game("Nope") == nil and M.game(5) == nil and M.game(nil) == nil)
 	check(P .. "a daily cap of rewarded runs", C.DailyRewards == 15)
-	check(P .. "the drone is a detailed icon (an uploaded image id)", string.match(C.DroneImage, "^rbxassetid://%d+$") ~= nil)
+
+	--[[ 1b. the skin ]]
+	local Skin = Loader.require(shared.Features.minigames.MinigameSkin)
+	local art = src("client/Art.luau")
+	local drawn, layered, palKeys = {}, {}, {}
+	for k in art:gmatch("function Art%.draw%.([%w_]+)%(") do
+		drawn[k] = true
+	end
+	for k in art:gmatch("function Art%.layers%.([%w_]+)%(") do
+		layered[k] = true
+	end
+	for k in art:gmatch("pal%.([%w_]+)") do
+		palKeys[k] = true
+	end
+	local function hex(s: any): boolean
+		return type(s) == "string" and string.match(s, "^#%x%x%x%x%x%x$") ~= nil
+	end
+	local function words(s: any): boolean
+		return type(s) == "string" and string.match(s, "%S") ~= nil
+	end
+	check(P .. "skin: `themed` is a true / false switch (the doctor warns while it's false)", type(Skin.themed) == "boolean")
+	local T, L = Skin.text or {}, Skin.look or {}
+	check(P .. "skin: the window's and the arcade's words (title, subtitle, notAtPit, arcade, arcadeSub)",
+		words(T.title) and words(T.subtitle) and words(T.notAtPit) and words(T.arcade) and words(T.arcadeSub))
+	check(P .. "skin: the look (icon, header, arcade, backdrop top / bottom, box, ink) and the newBest sound",
+		words(L.icon) and words(L.header) and words(L.arcade) and type(L.backdrop) == "table" and hex(L.backdrop[1]) and hex(L.backdrop[2]) and hex(L.box) and hex(L.ink) and words(Skin.sounds and Skin.sounds.newBest))
+	check(P .. "skin: Art draws its default kinds and layers", drawn.spikes and drawn.bomb and drawn.rocket and drawn.pillar and drawn.copter and drawn.image and drawn.crystal and layered.ground)
+	local OPTIONAL = { stars = true, moon = true, sunLow = true }
+	for name, pal in Skin.palettes or {} do
+		local missing = {}
+		for k in palKeys do
+			if not OPTIONAL[k] then
+				local v = pal[k]
+				local ok = hex(v)
+				if k == "sky" then
+					ok = type(v) == "table" and #v >= 2
+					for _, c in (if type(v) == "table" then v else {}) do
+						ok = ok and hex(c)
+					end
+				end
+				if not ok then
+					table.insert(missing, k)
+				end
+			end
+		end
+		table.sort(missing)
+		check(P .. `skin: palette "{name}" has every colour Art reads`, #missing == 0, table.concat(missing, ", "))
+	end
+	local ROLES = { SpikeDash = { "row", "ball", "flyer" }, DroneFlight = { "pillar" }, GemCatch = { "drop" } }
+	local BUTTON = { SpikeDash = true, DroneFlight = true }
+	for _, g in C.Games do
+		local s = Skin.of(g.Id)
+		check(P .. `skin {g.Id}: a name, a blurb, a card colour, a palette it has, a scene and the controls lines`,
+			s ~= nil and words(s.name) and words(s.blurb) and hex(s.color) and Skin.palettes[s.palette] ~= nil and type(s.scene) == "table" and #s.scene > 0
+				and type(s.controls) == "table" and words(s.controls.keys) and words(s.controls.touch) and (not BUTTON[g.Id] or words(s.controls.button)))
+		if s then
+			local bad, ground = {}, false
+			for _, kind in s.scene or {} do
+				if not layered[kind] then
+					table.insert(bad, kind)
+				end
+				ground = ground or kind == "ground"
+			end
+			check(P .. `skin {g.Id}: every scene layer is an Art.layers kind, the ground among them`, #bad == 0 and ground, table.concat(bad, ", "))
+			local missing = {}
+			for _, role in ROLES[g.Id] or {} do
+				local kind = s.hazards and s.hazards[role]
+				if not (type(kind) == "string" and drawn[kind]) then
+					table.insert(missing, `{role} = {tostring(kind)}`)
+				end
+			end
+			check(P .. `skin {g.Id}: every hazard role has a kind Art draws ({table.concat(ROLES[g.Id] or {}, ", ")})`, #missing == 0, table.concat(missing, "; "))
+		end
+	end
+	local df = Skin.of("DroneFlight") or {}
+	check(P .. "skin DroneFlight: the flyer is a kind Art draws (\"image\": an uploaded detailed icon, rbxassetid://...)",
+		type(df.player) == "string" and drawn[df.player] and (df.player ~= "image" or (type(df.image) == "string" and string.match(df.image, "^rbxassetid://%d+$") ~= nil)))
+	do
+		local gc = Skin.of("GemCatch") or {}
+		local pickups = gc.pickups or {}
+		local missing, known = {}, {}
+		for _, gem in M.game("GemCatch").Gems do
+			known[gem.Id] = true
+			local p = pickups[gem.Id]
+			if not (type(p) == "table" and type(p.kind) == "string" and drawn[p.kind] and hex(p.color)) then
+				table.insert(missing, gem.Id)
+			end
+		end
+		for id in pickups do
+			if not known[id] then
+				table.insert(missing, `{id} (not a gem in the config)`)
+			end
+		end
+		check(P .. "skin GemCatch: every gem has a pickup kind Art draws and a colour (and no stray ones)", #missing == 0, table.concat(missing, ", "))
+	end
+	do
+		-- the window, the games and the arcade take every themed name and colour from the skin
+		local ui = src("client/MinigamesWindow.luau")
+		local literal = {}
+		for _, s in { T.title, T.subtitle, T.notAtPit, T.arcade } do
+			if type(s) == "string" and has(ui, `"{s}"`) then
+				table.insert(literal, s)
+			end
+		end
+		for _, g in C.Games do
+			local s = Skin.of(g.Id)
+			for _, v in { s and s.name, s and s.blurb, s and s.controls and s.controls.keys } do
+				if type(v) == "string" and has(ui, `"{v}"`) then
+					table.insert(literal, v)
+				end
+			end
+		end
+		check(P .. "skin: the window shows no themed name of its own (none of the skin's words are written in it)", #literal == 0, table.concat(literal, " | "))
+		check(P .. "skin: the window's title, subtitle, cards, tabs, play header, controls, pit message, icon, header, colours and sound come from the skin",
+			has(ui, "Skin.text.title") and has(ui, "Skin.text.subtitle") and has(ui, "Text = look.name") and has(ui, "Text = look.blurb") and has(ui, "variant = Skin.color(look.color)")
+				and has(ui, "text = skinOf(g.Id).name") and has(ui, "skinOf(mode.id).name") and has(ui, "HOW[g.Id] = skinOf(g.Id).controls") and has(ui, "setFailure(Skin.text.notAtPit)")
+				and has(ui, "Kit.icon(Skin.look.icon)") and has(ui, "headerVariant = Skin.look.header") and has(ui, "Skin.look.backdrop") and has(ui, "Kit.Sound.play(Skin.sounds.newBest)"))
+		local svc0 = src("server/MinigameService.luau")
+		check(P .. "skin: the arcade's sign and colour come from the skin", has(svc0, "title = Skin.text.arcade") and has(svc0, "sub = Skin.text.arcadeSub") and has(svc0, "variant = Skin.look.arcade"))
+		local scenes = true
+		for id, file in { SpikeDash = "SpikeDash", DroneFlight = "DroneFlight", GemCatch = "GemCatch" } do
+			local text = src(`client/{file}.luau`)
+			if not (has(text, `Skin.of("{id}")`) and has(text, "Art.scene(world, self.field, skin,") and has(text, "Art.make(")) then
+				scenes = false
+			end
+		end
+		check(P .. "skin: each game draws its scene and kinds from its skin (Art.scene, Art.make)", scenes and has(art, "Art.scene(frame, field, skin,") and not has(art, "Art.Palettes"))
+	end
 
 	--[[ 2. the clamp ]]
 	local dt = 1 / 60
@@ -130,7 +260,7 @@ return function(ctx)
 		end
 		local s60, b60, f60 = M.spikeMix(sd, 60)
 		local s150, b150, f150 = M.spikeMix(sd, 150)
-		check(P .. "difficulty: Spike Dash still speeds up, tightens and adds bombs and drills from 1 to 2.5 minutes",
+		check(P .. "difficulty: Spike Dash still speeds up, tightens and adds bombs and flyers from 1 to 2.5 minutes",
 			harder(M.speedAt(sd.Speed, 60), M.speedAt(sd.Speed, 150), true) and harder(s60, s150, false) and harder(b60, b150, true) and harder(f60, f150, true) and lateEnd >= 180 and sd.SpreadMin >= 0 and sd.Reaction >= 0.25)
 		check(P .. "difficulty: Drone Flight still speeds up, narrows its gaps and moves them further from 1 to 2.5 minutes",
 			harder(M.speedAt(df.Speed, 60), M.speedAt(df.Speed, 150), true) and harder(M.gapAt(df, 90), M.gapAt(df, 150), false) and harder(M.gapStepAt(df, 60), M.gapStepAt(df, 150), true) and M.gapAt(df, 10000) >= df.Drone.H * df.Hitbox * 2.5)
@@ -170,12 +300,12 @@ return function(ctx)
 	local fl = sd.Flyer
 	local standTop, rollTop = sd.Player.H * sd.Hitbox, sd.Player.H * sd.RollScale * sd.Hitbox
 	local flyLo, flyHi = fl.Y - fl.H * sd.Hitbox / 2, fl.Y + fl.H * sd.Hitbox / 2
-	check(P .. "moves: a standing runner meets the flying drill, a rolling one passes under it", standTop > flyLo + 1 and rollTop < flyLo - 1)
+	check(P .. "moves: a standing runner meets the flyer, a rolling one passes under it", standTop > flyLo + 1 and rollTop < flyLo - 1)
 	local apex1 = sd.Jump ^ 2 / (2 * sd.Gravity)
 	local apex2 = apex1 + sd.DoubleJump ^ 2 / (2 * sd.Gravity)
-	check(P .. "moves: a single jump clears spikes and bombs; a double jump clears the drill", apex1 > sd.BombSize * sd.Hitbox + 2 and apex1 > (sd.SpikeW * 0.7 + 1.4) * 0.85 + 2 and apex2 > flyHi + 2)
+	check(P .. "moves: a single jump clears spikes and bombs; a double jump clears the flyer", apex1 > sd.BombSize * sd.Hitbox + 2 and apex1 > (sd.SpikeW * 0.7 + 1.4) * 0.85 + 2 and apex2 > flyHi + 2)
 	local slowest = sd.Flyer.W * sd.Hitbox + sd.Player.W * sd.Hitbox
-	check(P .. "moves: a roll lasts longer than the drill takes to pass at the slowest speed", sd.RollTime > slowest / sd.Speed.Start + 0.1)
+	check(P .. "moves: a roll lasts longer than the flyer takes to pass at the slowest speed", sd.RollTime > slowest / sd.Speed.Start + 0.1)
 	check(P .. "moves: Drone Flight's dive is a push down within its fall cap, Gem Catch's drag is a walk (capped)", df.Dive > 0 and df.Dive <= df.MaxFall and gc.DragSpeed >= gc.MoveSpeed and gc.DragSpeed <= 2 * gc.MoveSpeed)
 	local dash = src("client/SpikeDash.luau")
 	local flight = src("client/DroneFlight.luau")

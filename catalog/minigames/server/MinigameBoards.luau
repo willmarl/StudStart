@@ -93,7 +93,7 @@ function MinigameBoards:Submit(userId: number, gameId: string, best: number, nam
 		return
 	end
 	self.memory[gameId] = self.memory[gameId] or {}
-	self.memory[gameId][userId] = { Score = best, Name = name or self.names[userId] or "Digger" }
+	self.memory[gameId][userId] = { Score = best, Name = name or self.names[userId] or "Player" }
 	self.pending[userId] = self.pending[userId] or {}
 	local queued = self.pending[userId][gameId]
 	self.pending[userId][gameId] = math.max(queued or 0, best)
@@ -231,7 +231,7 @@ function MinigameBoards:Refresh(): boolean
 	end
 	for gameId, rows in fresh do
 		for _, row in rows do
-			row.Name = self.names[row.UserId] or "Digger"
+			row.Name = self.names[row.UserId] or "Player"
 		end
 		self.cache[gameId] = rows
 	end

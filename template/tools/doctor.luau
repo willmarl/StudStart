@@ -2,7 +2,8 @@
 --[[
 	The hard rules, checked (tools/lib/Doctor): no emoji, no flat images, prices end in 9,
 	generated files fresh; warnings for products still at id 0, the store still off sale
-	(Config/Store.onSale) and TODO(agent) markers.
+	(Config/Store.onSale), TODO(agent) markers and features still in the catalog's default look
+	(theme: a feature's skin, e.g. the mini games' shared/MinigameSkin, with themed not true).
 		lune run doctor            (warnings don't fail)
 		lune run doctor --launch   (before publishing: warnings fail too)
 	First line: "doctor: OK" or "doctor: N problems", then each finding with its fix.

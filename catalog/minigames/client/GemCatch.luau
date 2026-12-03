@@ -1,12 +1,11 @@
 --[[
-	Gem Catch: a night in the quarry (Art.scene "night"). The Practice Pit's ores and
-	crystals fall from the sky, glowing (a soft halo), slowly at first, with angry bombs
+	Gem Catch (its look: MinigameSkin.GemCatch: each gem's pickup kind and colour, the drop
+	hazard). Gems fall from the sky, glowing (a soft halo), slowly at first, with angry bombs
 	among them; move your avatar (front view, turning the way it walks) along the ground:
 	  keys   A/D, the arrows, the d-pad or the left thumbstick (MoveSpeed)
 	  drag   a finger or the mouse held on the field: it walks to under the pointer (at up
 	         to DragSpeed), as long as you hold
-	Catch gems for their points (Config/Minigames GemCatch.Gems: rarer = more; low values
-	are ore nuggets, high ones cut crystals), dodge the bombs: a bomb costs one of 3 hearts
+	Catch gems for their points (MinigameConfig GemCatch.Gems: rarer = more), dodge the bombs: a bomb costs one of 3 hearts
 	(then a second of flashing safety), none left = game over. Missed gems cost nothing.
 	Drops come at the times MinigameMath's recurrence gives (FirstAt, then spawnEvery), so the
 	server's clamp counts the same drops (how you move never adds any). Faster falls, more
@@ -14,7 +13,9 @@
 	while it runs.
 ]]
 
-local MinigameMath = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Features"):WaitForChild("minigames"):WaitForChild("MinigameMath"))
+local Features = game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Features"):WaitForChild("minigames")
+local MinigameMath = require(Features:WaitForChild("MinigameMath"))
+local Skin = require(Features:WaitForChild("MinigameSkin"))
 
 local Art = require(script.Parent.Art)
 local Avatar = require(script.Parent.Avatar)
@@ -33,13 +34,20 @@ function GemCatch.new(canvas: Frame, g: any, rng: Random)
 	self.world = world
 	self.field = Art.Field.new(canvas)
 	self.x = self.field.W / 2
-	self.scene = Art.scene(world, self.field, "night", g.Player.Y)
-	local byId = {}
+	local skin = Skin.of("GemCatch") or {}
+	local drop = (skin.hazards and skin.hazards.drop) or "bomb"
+	self.scene = Art.scene(world, self.field, skin, g.Player.Y)
+	self.colors = {}
 	for _, gem in g.Gems do
-		byId[gem.Id] = gem
+		local _, spec = Art.pickup(gem.Id)
+		self.colors[gem.Id] = spec.color:Lerp(Color3.new(1, 1, 1), 0.3) -- (its "+n" pop)
 	end
 	self.pool = Art.Pool.new(function(key: any)
-		return if key == "bomb" then Art.bomb(world) else Art.drop(world, byId[key])
+		if key == "bomb" then
+			return Art.make(drop, world)
+		end
+		local kind, spec = Art.pickup(key)
+		return Art.make(kind, world, spec)
 	end)
 	self.pool:warm("bomb", 3)
 	for _, gem in g.Gems do
@@ -150,7 +158,7 @@ function GemCatch:Step(dt: number)
 				end
 			else
 				self.score += it.gem.Value
-				self.pops:add(`+{it.gem.Value}`, it.x, it.y, it.gem.Color:Lerp(Color3.new(1, 1, 1), 0.3))
+				self.pops:add(`+{it.gem.Value}`, it.x, it.y, self.colors[it.gem.Id])
 			end
 			self.pool:put(it.key, it.frame)
 			table.remove(self.items, i)
@@ -173,10 +181,8 @@ function GemCatch:Render(dt: number)
 		field:place(it.frame, it.x, it.y, g.ItemSize, g.ItemSize)
 		if it.bomb then
 			it.frame.Rotation = math.sin((self.anim - it.born) * 4) * 12
-			Art.flicker(it.frame, self.anim + it.born)
-		else
-			Art.pulse(it.frame, self.anim + it.born)
 		end
+		Art.animate(it.frame, self.anim + it.born)
 	end
 	local a = self.avatar.frame
 	a.Position = UDim2.fromScale(self.x / W, g.Player.Y / 100)

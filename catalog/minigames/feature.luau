@@ -2,10 +2,11 @@
 return {
 	id = "minigames",
 	name = "Mini Games",
-	summary = "Three 2D arcade games at the AFK Pit (Spike Dash, Drone Flight, Gem Catch: DigPower's): rewards in {{currency}} and a global Top 10 per game",
+	summary = "Three 2D arcade games at the AFK Pit (a runner, a flappy flyer and a catcher, reskinned to the game's theme in shared/MinigameSkin): rewards in {{currency}} and a global Top 10 per game",
 	needs = { "afkpit" },
 	settings = {},
 	save = "shared/MinigameSave",
+	skin = "shared/MinigameSkin", -- the look every game reskins (the doctor warns until themed = true)
 	server = "server/MinigameService",
 	client = "client/MinigamesClient",
 	remotes = { functions = { "StartMinigame", "FinishMinigame", "GetMinigames", "GetMinigameTop", "MinigameRig" }, events = {} },

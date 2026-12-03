@@ -1,7 +1,7 @@
 --[[
 	The Mini Games own the keys while a game is up, so Space, WASD and the gamepad don't
-	drive, hop or turn the excavator (it stays parked at its Practice Pit node and keeps
-	training: the arms swing on their own, nothing here touches them).
+	move, jump or turn your character (it stays in the AFK Pit and keeps earning; nothing
+	here touches it).
 
 	  Input.capture(handler) -> release()
 	      binds one ContextActionService action at a priority above everything the game binds

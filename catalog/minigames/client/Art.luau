@@ -1,40 +1,60 @@
 --[[
-	The Mini Games' art, all drawn with GUI frames (no uploaded images; the drone is the
-	game's own Drill Drone pet icon): a blocky Roblox quarry in a chunky pixel-art style.
-	Small rectangles, hard steps, studs on everything, bright StudKit colours, dark outlines.
+	The Mini Games' art, all drawn with GUI frames, in a chunky pixel-art style: small rectangles,
+	hard steps, studs on everything, bright StudKit colours, dark outlines. WHAT is drawn (the
+	palettes, the scene's layers, each hazard / pickup / player kind) is the game's skin
+	(shared/MinigameSkin); this file is HOW each kind is drawn. A game reskins by editing the
+	skin, and adds its own kinds here:
+	  function Art.draw.<kind>(parent, spec) -> Frame   a hazard, pickup or player: a holder
+	                                                    frame (ZIndex 9-10) that fills the box the
+	                                                    game places it in; spec below
+	  function Art.layers.<kind>(scene, pal)            a scene layer: scene:strip(top, height,
+	                                                    period, factor, drift, z, build, bg?)
 
-	The scene (Art.scene) is layered parallax, back to front:
-	  sky        stepped colour bands (day / dusk / night), the sun or the moon and stars
-	  haze       far blue stepped mountains (barely moves)
+	The scene (Art.scene) is layered parallax, back to front: the sky (stepped colour bands, the
+	sun or the moon and stars: always drawn), then the skin's layers. The default ones:
+	  mountains  far blue stepped mountains (barely move)
 	  clouds     blocky stepped pixel clouds (drift)
-	  quarry     stepped sandstone / rust cliffs with strata, dark ore streaks with a bright
-	             ore pixel, quarry benches, and a tiny excavator working on one of them
-	  hills      rolling hills of stepped stud blocks in the hub's green with darker stripes,
-	             rock piles, shrubs and pixel flowers
-	  ground     a grass strip with a row of studs, then offset stone bricks with stud dots
+	  cliffs     stepped sandstone cliffs with broken strata lines and a terrace
+	  hills      rolling hills of stepped stud blocks with darker stripes, rocks, shrubs and pixel
+	             flowers
+	  ground     a grass strip with a row of studs, then offset stone bricks with stud dots (the
+	             layer the run's ground scroll moves 1:1)
 	World ZIndex (siblings): sky 0, stars / sun 1, mountains 2, clouds 3, cliffs 4, hills 5,
-	pillars 6, ground 8, obstacles 9, the player / gems / drone 10, pops 12.
+	pillars 6, ground 8, obstacles 9, the player / gems / flyer 10, pops 12.
 	Each layer is a Strip: drawn ONCE (wider than the field by one period of its pattern)
 	and slid sideways every frame (one Position per layer per frame), so a running scene
 	moves 6 frames a frame however much is drawn. Obstacles, gems and pops come from Pools
 	(made once, hidden and reused), so nothing is created while a game runs.
 
+	The default kinds (Art.draw), spec fields in brackets:
+	  spikes  a row of metal spikes on a base plate [n, unit]: its height is Art.spikeH(unit)
+	  bomb    an angry bomb with a lit fuse
+	  rocket  an angry red rocket with a flame, facing left (at you)
+	  pillar  a stone pillar with a capstone at the gap end [top, w, pal]: 100 units tall
+	  copter  a little round copter with a spinning rotor
+	  image   an uploaded detailed icon [image] with a rotor blur on top
+	  crystal a cut crystal with a halo [color, rainbow]
+	  nugget  a lumpy nugget of three chunks with a halo [color]
+	Art.animate(frame, t) runs every kind's idle motion (a fuse's spark, a flame, a rotor, a
+	halo's breathing) by its children's names: Spark, Flame, Prop, Halo.
+
 	  Art.Field.new(canvas, W?)  the play field: 100 units tall, W units wide (the canvas's
 	                             aspect, or W for a card picture); field:place(obj, cx, cy, w, h)
 	  Art.box(parent, props)     a Frame with { Color, Radius (px or UDim), Stroke, StrokeColor,
 	                             Gradient (ColorSequence), Rotation, Z, Transparency, Anchor }
-	  Art.scene(world, field, variant, ground) -> scene; scene:Render(scroll, t)
-	                             variant "day" (Spike Dash) | "dusk" (Drone Flight) | "night"
-	                             (Gem Catch); ground = the grass line (units from the top)
+	  Art.scene(world, field, skin, ground) -> scene; scene:Render(scroll, t)
+	                             skin = a game's MinigameSkin entry (its palette and scene
+	                             layers); ground = the grass line (units from the top)
+	  Art.palette(skin)          that game's palette table
+	  Art.make(kind, parent, spec) Art.draw[kind] (an unknown kind warns and draws a bomb)
 	  Art.Pool.new(make)         pool:get(key) / pool:put(key, frame) / pool:clear()
-	  Art.spikes(parent, n) / bomb / flyer / pillar / drone / drop(parent, gem) / halo
 	  Art.Pops.new(parent, field) a pool of "+5" labels that rise and fade (pops:add, pops:step)
-	  Art.Dice                   the React dice icon (the window's header, the HUD button)
+	  Art.Dice                   a React dice icon
 	  Art.preview(gameId, frame, thumbnail, w, h)   a card's still picture of its game
 ]]
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
-local MinigameConfig = require(Shared.Features.minigames.MinigameConfig)
+local Skin = require(Shared.Features.minigames.MinigameSkin)
 local Kit = require(script.Parent.Kit)
 
 local e = Kit.e
@@ -195,47 +215,14 @@ end
 
 --[[ The scene ]]
 
-Art.Palettes = {
-	day = {
-		sky = { "#2F7FE8", "#4A93F0", "#69A9F5", "#8BC0F8", "#AED5FB", "#D2E9FD" },
-		sun = "#FFE45C", sunRim = "#FFB800",
-		cloud = "#FFFFFF", cloudShade = "#C9DDF2",
-		haze = "#A7C2E6", hazeDark = "#8EAEDA",
-		mesa = "#D9995C", mesaLight = "#F2C48C", mesaDark = "#A8663A", strata = "#B5713F", streak = "#4A2C1E",
-		hill = "#57C23A", hillDark = "#3F9F2C", hillLight = "#8BE364",
-		grass = "#4CCB34", grassLight = "#93EE66", grassDark = "#2A7E1E",
-		mortar = "#4E3020", brick = "#A86F45", brick2 = "#98623D", brickLight = "#C88E60",
-		rock = "#A3A9B5", rockDark = "#6E7480", shrub = "#36A82E", shrubDark = "#23771E",
-		silhouette = "#7B5A48",
-	},
-	dusk = {
-		sky = { "#2B2160", "#43307E", "#6E3F93", "#A44F93", "#D8668A", "#F59A72" },
-		sun = "#FFB15C", sunRim = "#FF7A3C",
-		cloud = "#F7B9B0", cloudShade = "#C98AA6",
-		haze = "#8A66A6", hazeDark = "#74548F",
-		mesa = "#B86A48", mesaLight = "#E39A6C", mesaDark = "#86452F", strata = "#99563A", streak = "#3A2028",
-		hill = "#3E9A4A", hillDark = "#2C7A3C", hillLight = "#68C267",
-		grass = "#3AA445", grassLight = "#74D06E", grassDark = "#1F6A2C",
-		mortar = "#3A2228", brick = "#8A5440", brick2 = "#7C4A3A", brickLight = "#AC6E55",
-		rock = "#958AAA", rockDark = "#5E5672", shrub = "#2F8A3C", shrubDark = "#1E5E2A",
-		silhouette = "#5A3448",
-	},
-	night = {
-		sky = { "#0A0E2A", "#111843", "#18225A", "#1F2C6C", "#28387E", "#33468E" },
-		sun = "#F2F0D8", sunRim = "#C9C6A8",
-		cloud = "#45549A", cloudShade = "#323E78",
-		haze = "#2C376C", hazeDark = "#252E5C",
-		mesa = "#7E6A90", mesaLight = "#A892BE", mesaDark = "#584870", strata = "#67567E", streak = "#1C1428",
-		hill = "#2E7050", hillDark = "#225A3E", hillLight = "#4A9A6E",
-		grass = "#2F8A44", grassLight = "#56B865", grassDark = "#1A5A2C",
-		mortar = "#2A1C30", brick = "#7A5E72", brick2 = "#6C5266", brickLight = "#9A7E92",
-		rock = "#6A7096", rockDark = "#454A6C", shrub = "#24704A", shrubDark = "#174C32",
-		silhouette = "#2A2240",
-		stars = true,
-	},
-}
-
-local ORES = { hex("#FFCF2E"), hex("#7FF3FF"), hex("#FF4D6A"), hex("#3DF07E"), hex("#C06BFF") }
+-- A game's palette (MinigameSkin.palettes[skin.palette]; "day" for a missing or unknown one).
+function Art.palette(skin: any): any
+	local pal = skin and Skin.palettes[skin.palette]
+	if pal then
+		return pal
+	end
+	return Skin.palettes.day or select(2, next(Skin.palettes))
+end
 
 -- A layer drawn once and slid sideways (see the header).
 local Strip = {}
@@ -288,11 +275,11 @@ local function cloud(strip: any, x: number, y: number, s: number, pal: any)
 	end
 end
 
--- a stepped quarry cliff: main block + a bench, strata, ore streaks
+-- a stepped cliff: main block + a terrace, broken strata lines
 local function mesa(strip: any, x: number, top: number, w: number, bottom: number, pal: any, k: number)
 	local m, light, dark = hex(pal.mesa), hex(pal.mesaLight), hex(pal.mesaDark)
 	local grad = ColorSequence.new({ ColorSequenceKeypoint.new(0, shade(m, 0.08)), ColorSequenceKeypoint.new(0.7, m), ColorSequenceKeypoint.new(1, dark) })
-	-- the bench (a lower step on one side, like a quarry's terraces)
+	-- the terrace (a lower step on one side)
 	local benchW = math.floor(w * 0.32)
 	local bx = if k % 2 == 0 then x + w - 2 else x - benchW + 2
 	strip:add(bx, top + 9, benchW, bottom - top - 9, m, { Gradient = grad, GradientRotation = 0 })
@@ -310,30 +297,6 @@ local function mesa(strip: any, x: number, top: number, w: number, bottom: numbe
 			strip:add(mid + 1.5, sy, x1 - mid - 1.5, 1.1, hex(pal.strata))
 		end
 	end
-	-- ore streaks: a dark slot with a bright ore pixel
-	for i = 1, 3 do
-		local ox = x + 4 + ((k * 7 + i * 13) % math.max(1, math.floor(w - 10)))
-		local oy = top + 4 + ((k * 5 + i * 6) % 15)
-		if oy < bottom - 3 then
-			strip:add(ox, oy, 4.2, 1.5, hex(pal.streak))
-			strip:add(ox + (if i % 2 == 0 then 0.6 else 2.6), oy + 0.3, 1, 0.9, ORES[(k + i) % #ORES + 1])
-		end
-	end
-end
-
--- a tiny excavator silhouette on a cliff top: its tracks' bottom-left at (x, y)
-local function excavator(strip: any, x: number, y: number, pal: any)
-	local c = hex(pal.silhouette)
-	strip:add(x, y - 1.2, 7, 1.2, c, { Radius = UDim.new(0.5, 0) }) -- tracks
-	strip:add(x + 0.8, y - 3.6, 5, 2.4, c) -- body
-	strip:add(x + 3.6, y - 5.6, 2.2, 2.0, c) -- cab
-	strip:add(x + 4.2, y - 5.2, 1.2, 1.0, shade(c, 0.35)) -- its window
-	-- boom up-left, arm down, bucket
-	local boom = strip:add(x - 3.2, y - 6.4, 6.4, 0.9, c)
-	boom.Rotation = 32
-	local arm = strip:add(x - 5.6, y - 5.4, 0.8, 4.0, c)
-	arm.Rotation = -14
-	strip:add(x - 6.6, y - 2.0, 2.0, 1.6, c)
 end
 
 -- a far stepped mountain: base centre x, base y
@@ -435,13 +398,78 @@ local function groundBuild(pal: any)
 	end
 end
 
+--[[
+	The scene layers (MinigameSkin <game>.scene names them, back to front). Each adds its strips
+	with scene:strip(top, height, period, factor, drift, z, build, bg?): top / height in units,
+	period = the pattern's repeat (units), factor = parallax (the share of the run's scroll it
+	moves), drift = units a second it moves on its own, z = its ZIndex, build(strip, length) draws
+	it once with strip:add(x, y, w, h, color, props?). scene.ground = the grass line. The layer
+	that sets scene.groundStrip is the ground (Gem Catch holds it still).
+]]
+Art.layers = {}
+
+function Art.layers.mountains(scene: any, pal: any)
+	scene:strip(scene.ground - 46, 46, 150, 0.04, 0, 2, function(s, length)
+		for k = -1, length / 75 do
+			mountain(s, k * 75 + 30, 40, 70 + (k % 2) * 16, pal, k)
+		end
+	end)
+end
+
+function Art.layers.clouds(scene: any, pal: any)
+	scene:strip(2, 40, 220, 0.07, 1.6, 3, function(s, length)
+		local spots = { { 8, 16, 0.9 }, { 70, 30, 0.6 }, { 118, 12, 1.1 }, { 176, 25, 0.75 } }
+		for base = -220, length - 1, 220 do
+			for _, c in spots do
+				cloud(s, base + c[1], c[2], c[3], pal)
+			end
+		end
+	end)
+end
+
+function Art.layers.cliffs(scene: any, pal: any)
+	scene:strip(scene.ground - 48, 48, 260, 0.14, 0, 4, function(s, length)
+		local cliffs = { { 10, 8, 46 }, { 98, 15, 36 }, { 170, 3, 56 } }
+		for base = -260, length - 1, 260 do
+			for k, c in cliffs do
+				mesa(s, base + c[1], c[2], c[3], 48, pal, k)
+			end
+		end
+	end)
+end
+
+function Art.layers.hills(scene: any, pal: any)
+	scene:strip(scene.ground - 34, 36, 180, 0.38, 0, 5, function(s, length)
+		local hills = { { 22, 64, 6 }, { 66, 50, 4 }, { 112, 72, 7 }, { 158, 54, 4 } }
+		for base = -180, length - 1, 180 do
+			for k, h in hills do
+				hill(s, base + h[1], 34, h[2], h[3], pal, k)
+			end
+			rocks(s, base + 44, 34, pal)
+			shrub(s, base + 88, 34, pal)
+			shrub(s, base + 136, 34, pal)
+			rocks(s, base + 172, 34, pal)
+		end
+	end)
+end
+
+function Art.layers.ground(scene: any, pal: any)
+	scene.groundStrip = scene:strip(scene.ground - 1.5, 100 - scene.ground + 2.5, GROUND_PERIOD, 1, 0, 8, groundBuild(pal), hex(pal.mortar))
+end
+
 local Scene = {}
 Scene.__index = Scene
 
---[[ The whole scene for `variant` with the grass line at `ground` (units). ]]
-function Art.scene(world: Instance, field: any, variant: string, ground: number)
-	local pal = Art.Palettes[variant] or Art.Palettes.day
-	local self = setmetatable({ field = field, pal = pal, variant = variant, ground = ground, strips = {} }, Scene)
+function Scene:strip(top: number, height: number, period: number, factor: number, drift: number, z: number, build: (any, number) -> (), bg: Color3?)
+	local s = Strip.new(self.world, self.field, top, height, period, z, build, bg)
+	table.insert(self.strips, { strip = s, factor = factor, drift = drift })
+	return s
+end
+
+--[[ The whole scene for a game's skin with the grass line at `ground` (units). ]]
+function Art.scene(world: Instance, field: any, skin: any, ground: number)
+	local pal = Art.palette(skin)
+	local self = setmetatable({ world = world, field = field, pal = pal, ground = ground, strips = {} }, Scene)
 	-- the sky: stepped bands to the horizon (and on, under the ground)
 	local n = #pal.sky
 	for i, c in pal.sky do
@@ -460,12 +488,12 @@ function Art.scene(world: Instance, field: any, variant: string, ground: number)
 			table.insert(self.stars, star)
 		end
 	end
-	-- the sun (day: high and small; dusk: big and low behind the cliffs) or the moon
+	-- the sun (high and small; sunLow: big and low behind the cliffs) or the moon
 	local sun = Art.box(world, { Name = "Sun", Color = hex(pal.sun), Radius = UDim.new(0, 4), Z = 1 })
 	Art.box(sun, { Name = "Glow", Size = UDim2.fromScale(1.5, 1.5), Color = hex(pal.sun), Transparency = 0.7, Radius = UDim.new(0, 6), Z = 1 })
 	Art.box(sun, { Name = "Rim", Size = UDim2.fromScale(1.22, 1.22), Color = hex(pal.sunRim), Transparency = 0.45, Radius = UDim.new(0, 5), Z = 2 })
 	local core = Art.box(sun, { Name = "Core", Size = UDim2.fromScale(1, 1), Color = hex(pal.sun), Radius = UDim.new(0, 4), Z = 3 })
-	if variant == "night" then
+	if pal.moon then
 		rect(core, 0.2, 0.25, 0.22, 0.22, shade(hex(pal.sun), -0.18), 4)
 		rect(core, 0.58, 0.55, 0.16, 0.16, shade(hex(pal.sun), -0.18), 4)
 	else
@@ -474,52 +502,15 @@ function Art.scene(world: Instance, field: any, variant: string, ground: number)
 	sun.BackgroundTransparency = 1
 	sun.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	self.sun = sun
-
-	local function strip(top, height, period, factor, drift, z, build, bg)
-		local s = Strip.new(world, field, top, height, period, z, build, bg)
-		table.insert(self.strips, { strip = s, factor = factor, drift = drift })
-		return s
+	-- the skin's layers, back to front
+	for _, kind in (skin and skin.scene) or {} do
+		local layer = Art.layers[kind]
+		if layer then
+			layer(self, pal)
+		else
+			warn(`Mini Games: no Art.layers.{kind} (MinigameSkin scene)`)
+		end
 	end
-	-- far mountains
-	strip(ground - 46, 46, 150, 0.04, 0, 2, function(s, length)
-		for k = -1, length / 75 do
-			mountain(s, k * 75 + 30, 40, 70 + (k % 2) * 16, pal, k)
-		end
-	end)
-	-- clouds
-	strip(2, 40, 220, 0.07, 1.6, 3, function(s, length)
-		local spots = { { 8, 16, 0.9 }, { 70, 30, 0.6 }, { 118, 12, 1.1 }, { 176, 25, 0.75 } }
-		for base = -220, length - 1, 220 do
-			for _, c in spots do
-				cloud(s, base + c[1], c[2], c[3], pal)
-			end
-		end
-	end)
-	-- the quarry's cliffs
-	strip(ground - 48, 48, 260, 0.14, 0, 4, function(s, length)
-		local cliffs = { { 10, 8, 46 }, { 98, 15, 36 }, { 170, 3, 56 } }
-		for base = -260, length - 1, 260 do
-			for k, c in cliffs do
-				mesa(s, base + c[1], c[2], c[3], 48, pal, k)
-			end
-			excavator(s, base + 98 + 20, 15, pal)
-		end
-	end)
-	-- the hills, rocks and shrubs
-	strip(ground - 34, 36, 180, 0.38, 0, 5, function(s, length)
-		local hills = { { 22, 64, 6 }, { 66, 50, 4 }, { 112, 72, 7 }, { 158, 54, 4 } }
-		for base = -180, length - 1, 180 do
-			for k, h in hills do
-				hill(s, base + h[1], 34, h[2], h[3], pal, k)
-			end
-			rocks(s, base + 44, 34, pal)
-			shrub(s, base + 88, 34, pal)
-			shrub(s, base + 136, 34, pal)
-			rocks(s, base + 172, 34, pal)
-		end
-	end)
-	-- the ground
-	self.groundStrip = strip(ground - 1.5, 100 - ground + 2.5, GROUND_PERIOD, 1, 0, 8, groundBuild(pal), hex(pal.mortar))
 	return self
 end
 
@@ -535,7 +526,7 @@ function Scene:Render(scroll: number, t: number, groundScroll: number?)
 		end
 	end
 	local W = field.W
-	if self.variant == "dusk" then
+	if self.pal.sunLow then
 		field:place(self.sun, W * 0.7, self.ground - 34, 26, 26)
 		self.sun.Size = UDim2.fromScale(0.26, 0.26)
 	else
@@ -544,17 +535,35 @@ function Scene:Render(scroll: number, t: number, groundScroll: number?)
 	end
 end
 
---[[ Obstacles and items ]]
+--[[ The drawn kinds: hazards, pickups, players (MinigameSkin names them) ]]
 
--- Metal spikes on a dark base plate: n spikes, SpikeW units each (a square turned 45°, its
+Art.draw = {}
+
+-- Art.draw[kind](parent, spec); an unknown kind warns once and draws a bomb (the run still works).
+local warned = {}
+function Art.make(kind: string, parent: Instance, spec: any?): Frame
+	local fn = Art.draw[kind]
+	if not fn then
+		if not warned[kind] then
+			warned[kind] = true
+			warn(`Mini Games: no Art.draw.{kind} (MinigameSkin)`)
+		end
+		fn = Art.draw.bomb
+	end
+	return fn(parent, spec or {})
+end
+
+-- Metal spikes on a dark base plate: n spikes, `unit` units each (a square turned 45°, its
 -- top SPIKE share showing over the plate); the holder's bottom = the ground (place it
--- anchored at its bottom middle), w = n x spikeW, h = Art.spikeH(spikeW).
+-- anchored at its bottom middle), w = n x unit, h = Art.spikeH(unit). (Spike Dash's hit test
+-- uses Art.spikeH: a game's own row kind fills the same box.)
 Art.PLATE = 1.4
 Art.SPIKE = 0.7
 function Art.spikeH(spikeW: number): number
 	return spikeW * Art.SPIKE + Art.PLATE
 end
-function Art.spikes(parent: Instance, n: number, spikeW: number): Frame
+function Art.draw.spikes(parent: Instance, spec: any): Frame
+	local n, spikeW = spec.n or 1, spec.unit or 9
 	local w, h = n * spikeW, Art.spikeH(spikeW)
 	local holder = Art.box(parent, { Name = "Spikes", Anchor = Vector2.new(0.5, 1), Transparency = 1, Z = 9 })
 	holder.ClipsDescendants = true
@@ -581,8 +590,8 @@ function Art.spikes(parent: Instance, n: number, spikeW: number): Frame
 	return holder
 end
 
--- An angry bomb: a black ball, mad eyes and brows, a fuse and its spark (Art.flicker).
-function Art.bomb(parent: Instance): Frame
+-- An angry bomb: a black ball, mad eyes and brows, a fuse and its spark (Art.animate).
+function Art.draw.bomb(parent: Instance, _spec: any): Frame
 	local holder = Art.box(parent, { Name = "Bomb", Transparency = 1, Z = 9 })
 	local ball = Art.box(holder, {
 		Size = UDim2.fromScale(0.86, 0.86),
@@ -607,7 +616,163 @@ function Art.bomb(parent: Instance): Frame
 	return holder
 end
 
--- The spark's flicker / the flyer's flame, every frame (t = seconds).
+-- An angry rocket (Spike Dash's flyer, at head height: roll under it). Faces left (at you).
+function Art.draw.rocket(parent: Instance, _spec: any): Frame
+	local holder = Art.box(parent, { Name = "Rocket", Transparency = 1, Z = 9 })
+	local red = hex("#E8452C")
+	Art.box(holder, { Name = "Flame", Anchor = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.86, 0.5), Size = UDim2.fromScale(0.22, 0.34), Color = hex("#FFB21E"), Radius = 3, Z = 4 })
+	rect(holder, 0.74, 0.02, 0.14, 0.3, hex("#2B2C35"), 5, { Rotation = -20, Radius = 2 }) -- fins
+	rect(holder, 0.74, 0.68, 0.14, 0.3, hex("#2B2C35"), 5, { Rotation = 20, Radius = 2 })
+	-- the nose cone: a white dome with a red tip
+	rect(holder, 0.06, 0.18, 0.36, 0.64, hex("#F2F4F8"), 5, { Radius = UDim.new(0.5, 0), Stroke = 2, StrokeColor = hex("#3A0E0A"), Gradient = seq(hex("#FFFFFF"), hex("#B8BFCC")) })
+	rect(holder, 0.02, 0.36, 0.12, 0.28, red, 6, { Radius = UDim.new(0.5, 0), Stroke = 2, StrokeColor = hex("#3A0E0A") })
+	local body = rect(holder, 0.3, 0.14, 0.58, 0.72, red, 6, { Radius = 5, Stroke = 2, StrokeColor = hex("#3A0E0A"), Gradient = seq(shade(red, 0.3), shade(red, -0.25)) })
+	rect(body, 0.08, 0.1, 0.84, 0.16, Color3.new(1, 1, 1), 7, { Transparency = 0.6, Radius = 2 })
+	-- an angry eye
+	local eye = Art.box(body, { Name = "Eye", Size = UDim2.fromScale(0.24, 0.46), Position = UDim2.fromScale(0.32, 0.56), Color = Color3.new(1, 1, 1), Radius = UDim.new(0.5, 0), Z = 7 })
+	Art.box(eye, { Size = UDim2.fromScale(0.5, 0.5), Position = UDim2.fromScale(0.35, 0.6), Color = hex("#0E0E14"), Radius = UDim.new(0.5, 0), Z = 8 })
+	Art.box(body, { Size = UDim2.fromScale(0.34, 0.12), Position = UDim2.fromScale(0.34, 0.26), Rotation = 18, Color = hex("#1E0806"), Radius = 2, Z = 8 })
+	-- a row of rivets behind the nose
+	for i = 1, 3 do
+		rect(body, 0.06, 0.2 + (i - 1) * 0.25, 0.06, 0.1, shade(red, -0.45), 8, { Radius = UDim.new(0.5, 0) })
+	end
+	return holder
+end
+
+--[[
+	A stone pillar (Drone Flight): stacked stone blocks and a wider capstone at the end facing
+	the gap. spec = { top, w, pal } (pal.pillar / pillar2 / pillarMortar). The holder is always
+	100 units tall and `w` wide (its content never stretches): a top pillar is placed with its
+	bottom at the gap's top (anchor 0.5, 1), a bottom one with its top at the gap's bottom
+	(anchor 0.5, 0); the rest runs off the field. `top` = it hangs from the top.
+]]
+function Art.draw.pillar(parent: Instance, spec: any): Frame
+	local top, w, pal = spec.top == true, spec.w or 13, spec.pal or Art.palette(nil)
+	local holder = Art.box(parent, { Name = "Pillar", Anchor = Vector2.new(0.5, if top then 1 else 0), Transparency = 1, Z = 6 })
+	local H = 100
+	local stone, stone2, mortar = hex(pal.pillar), hex(pal.pillar2), hex(pal.pillarMortar)
+	-- u = units from the gap end; returns the holder's 0..1 y of that point
+	local function yAt(u: number, h: number): number
+		return if top then (H - u - h) / H else u / H
+	end
+	local function band(u: number, h: number, x: number, bw: number, c: Color3, z: number, p: any?): Frame
+		return rect(holder, x / w, yAt(u, h), bw / w, h / H, c, z, p)
+	end
+	-- the column (72 units from the gap end: more than a pillar ever shows)
+	band(5, 68, 0.6, w - 1.2, mortar, 3, { Stroke = 2, StrokeColor = Art.Outline })
+	local u, row = 5.4, 0
+	while u < 72 do
+		local c = if row % 2 == 0 then stone else stone2
+		local g = seq(shade(c, 0.14), shade(c, -0.14))
+		if row % 2 == 0 then
+			band(u, 5, 1, w / 2 - 1.3, c, 3, { Gradient = g, GradientRotation = 0 })
+			band(u, 5, w / 2 + 0.3, w / 2 - 1.3, c, 3, { Gradient = g, GradientRotation = 0 })
+		else
+			band(u, 5, 1, w * 0.25 - 0.6, c, 3, { Gradient = g, GradientRotation = 0 })
+			band(u, 5, w * 0.25 + 0.6, w * 0.5 - 1.2, c, 3, { Gradient = g, GradientRotation = 0 })
+			band(u, 5, w * 0.75, w * 0.25 - 1, c, 3, { Gradient = g, GradientRotation = 0 })
+		end
+		u += 5.6
+		row += 1
+	end
+	-- the capstone: a wider lit slab with a dark lip toward the gap
+	local cap = shade(stone, 0.2)
+	band(0, 5.6, -0.8, w + 1.6, cap, 4, { Stroke = 2, StrokeColor = Art.Outline, Gradient = seq(shade(cap, 0.25), shade(cap, -0.15)), GradientRotation = 0 })
+	band(0, 1.2, -0.8, w + 1.6, shade(stone, -0.35), 4)
+	for i = 1, 3 do
+		band(2.6, 1, w * i / 4 - 0.5, 1, shade(stone, -0.3), 4) -- (stud dots on the slab)
+	end
+	return holder
+end
+
+-- A little round copter (Drone Flight's flyer): a yellow body, a visor, skids and a rotor blur
+-- on its mast (Art.animate spins it). Faces right (the way it flies).
+function Art.draw.copter(parent: Instance, _spec: any): Frame
+	local holder = Art.box(parent, { Name = "Copter", Transparency = 1, Z = 10 })
+	local body = hex("#FFC83D")
+	-- the tail boom and its fin, behind the body
+	rect(holder, -0.12, 0.38, 0.4, 0.16, shade(body, -0.2), 5, { Stroke = 2, StrokeColor = Art.Outline, Radius = 2 })
+	rect(holder, -0.2, 0.2, 0.14, 0.36, hex("#FF6715"), 5, { Stroke = 2, StrokeColor = Art.Outline, Radius = 2 })
+	-- the skids
+	rect(holder, 0.32, 0.86, 0.06, 0.16, hex("#3A3F4E"), 5)
+	rect(holder, 0.7, 0.86, 0.06, 0.16, hex("#3A3F4E"), 5)
+	rect(holder, 0.18, 0.98, 0.72, 0.08, hex("#3A3F4E"), 5, { Radius = 2 })
+	-- the body and its visor
+	local b = rect(holder, 0.14, 0.12, 0.8, 0.78, body, 6, { Radius = UDim.new(0.45, 0), Stroke = 2, StrokeColor = Art.Outline, Gradient = seq(shade(body, 0.35), shade(body, -0.25)) })
+	rect(b, 0.5, 0.22, 0.42, 0.42, hex("#7FE6FF"), 7, { Radius = UDim.new(0.4, 0), Stroke = 2, StrokeColor = Art.Outline, Gradient = seq(hex("#D8FAFF"), hex("#2FB3E6")) })
+	rect(b, 0.58, 0.28, 0.12, 0.12, Color3.new(1, 1, 1), 8, { Transparency = 0.2, Radius = UDim.new(0.5, 0) })
+	-- the mast and the rotor blur
+	rect(holder, 0.5, -0.02, 0.08, 0.16, hex("#3A3F4E"), 5)
+	Art.box(holder, { Name = "Prop", Size = UDim2.fromScale(0.9, 0.08), Position = UDim2.fromScale(0.54, -0.06), Color = Color3.new(1, 1, 1), Transparency = 0.45, Radius = UDim.new(0.5, 0), Z = 7 })
+	return holder
+end
+
+-- An uploaded detailed icon as the flyer (spec.image = "rbxassetid://..."), a rotor blur on top.
+function Art.draw.image(parent: Instance, spec: any): Frame
+	local holder = Art.box(parent, { Name = "Flyer", Transparency = 1, Z = 10 })
+	local img = Instance.new("ImageLabel")
+	img.Name = "Art"
+	img.BackgroundTransparency = 1
+	img.Image = spec.image or ""
+	img.ScaleType = Enum.ScaleType.Fit
+	img.Size = UDim2.fromScale(1.35, 1.35)
+	img.AnchorPoint = Vector2.new(0.5, 0.5)
+	img.Position = UDim2.fromScale(0.5, 0.5)
+	img.ZIndex = 6
+	img.Parent = holder
+	Art.box(holder, { Name = "Prop", Size = UDim2.fromScale(0.9, 0.08), Position = UDim2.fromScale(0.5, -0.12), Color = Color3.new(1, 1, 1), Transparency = 0.45, Radius = UDim.new(0.5, 0), Z = 7 })
+	return holder
+end
+
+-- A soft glow behind an item: two faint rings of its colour (Art.animate breathes it).
+function Art.halo(parent: Instance, color: Color3): Frame
+	local h = Art.box(parent, { Name = "Halo", Size = UDim2.fromScale(2, 2), Color = color, Transparency = 0.84, Radius = UDim.new(0.5, 0), Z = 3 })
+	Art.box(h, { Name = "Inner", Size = UDim2.fromScale(0.7, 0.7), Color = shade(color, 0.3), Transparency = 0.72, Radius = UDim.new(0.5, 0), Z = 3 })
+	return h
+end
+
+-- A cut crystal: a square turned 45°, a light facet and a sparkle; with a halo.
+function Art.draw.crystal(parent: Instance, spec: any): Frame
+	local color = spec.color or Color3.new(1, 1, 1)
+	local holder = Art.box(parent, { Name = "Gem", Transparency = 1, Z = 10 })
+	Art.halo(holder, color)
+	local body = Art.box(holder, {
+		Size = UDim2.fromScale(0.72, 0.72),
+		Rotation = 45,
+		Color = color,
+		Radius = UDim.new(0.12, 0),
+		Stroke = 2,
+		StrokeColor = shade(color, -0.65),
+		Gradient = if spec.rainbow then RAINBOW else seq(shade(color, 0.4), shade(color, -0.25)),
+		GradientRotation = if spec.rainbow then 0 else 45,
+		Z = 4,
+	})
+	rect(body, 0.12, 0.12, 0.36, 0.36, Color3.new(1, 1, 1), 5, { Transparency = 0.3, Radius = UDim.new(0.2, 0) })
+	rect(body, 0.52, 0.52, 0.36, 0.36, shade(color, -0.35), 5, { Transparency = 0.4, Radius = UDim.new(0.2, 0) })
+	return holder
+end
+
+-- A nugget: a lumpy cluster of three rounded chunks with shine pixels; with a halo.
+function Art.draw.nugget(parent: Instance, spec: any): Frame
+	local color = spec.color or Color3.new(1, 1, 1)
+	local holder = Art.box(parent, { Name = "Gem", Transparency = 1, Z = 10 })
+	Art.halo(holder, color)
+	local dark = shade(color, -0.55)
+	local function lump(x, y, w, h, k)
+		rect(holder, x, y, w, h, color, 4, { Stroke = 2, StrokeColor = dark, Radius = UDim.new(0.3, 0), Gradient = seq(shade(color, k), shade(color, -0.25)) })
+	end
+	lump(0.1, 0.22, 0.46, 0.44, 0.35)
+	lump(0.44, 0.16, 0.42, 0.42, 0.45)
+	lump(0.18, 0.42, 0.66, 0.42, 0.25)
+	rect(holder, 0.24, 0.3, 0.12, 0.09, Color3.new(1, 1, 1), 5, { Transparency = 0.15 })
+	rect(holder, 0.58, 0.24, 0.09, 0.07, Color3.new(1, 1, 1), 5, { Transparency = 0.3 })
+	rect(holder, 0.5, 0.62, 0.14, 0.08, dark, 5, { Transparency = 0.35 })
+	return holder
+end
+
+--[[ Idle motion, every frame (t = seconds), by the children's names ]]
+
+-- A fuse's spark (Spark) and a flame (Flame) flicker.
 function Art.flicker(f: Frame, t: number)
 	local spark = f:FindFirstChild("Spark") :: Frame?
 	if spark then
@@ -623,175 +788,27 @@ function Art.flicker(f: Frame, t: number)
 	end
 end
 
--- A flying drill (Spike Dash, at head height: roll under it). Faces left (at you).
-function Art.flyer(parent: Instance): Frame
-	local holder = Art.box(parent, { Name = "Flyer", Transparency = 1, Z = 9 })
-	local red = hex("#E8452C")
-	Art.box(holder, { Name = "Flame", Anchor = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.86, 0.5), Size = UDim2.fromScale(0.22, 0.34), Color = hex("#FFB21E"), Radius = 3, Z = 4 })
-	rect(holder, 0.74, 0.02, 0.14, 0.3, hex("#2B2C35"), 5, { Rotation = -20, Radius = 2 }) -- fins
-	rect(holder, 0.74, 0.68, 0.14, 0.3, hex("#2B2C35"), 5, { Rotation = 20, Radius = 2 })
-	local body = rect(holder, 0.3, 0.14, 0.58, 0.72, red, 6, { Radius = 5, Stroke = 2, StrokeColor = hex("#3A0E0A"), Gradient = seq(shade(red, 0.3), shade(red, -0.25)) })
-	rect(body, 0.08, 0.1, 0.84, 0.16, Color3.new(1, 1, 1), 7, { Transparency = 0.6, Radius = 2 })
-	-- an angry eye
-	local eye = Art.box(body, { Name = "Eye", Size = UDim2.fromScale(0.24, 0.46), Position = UDim2.fromScale(0.32, 0.56), Color = Color3.new(1, 1, 1), Radius = UDim.new(0.5, 0), Z = 7 })
-	Art.box(eye, { Size = UDim2.fromScale(0.5, 0.5), Position = UDim2.fromScale(0.35, 0.6), Color = hex("#0E0E14"), Radius = UDim.new(0.5, 0), Z = 8 })
-	Art.box(body, { Size = UDim2.fromScale(0.34, 0.12), Position = UDim2.fromScale(0.34, 0.26), Rotation = 18, Color = hex("#1E0806"), Radius = 2, Z = 8 })
-	-- the drill: stepped metal slices to a point, light / dark (a spiral)
-	local slices = { { 0.24, 0.62 }, { 0.17, 0.46 }, { 0.1, 0.32 }, { 0.03, 0.18 } }
-	for i, s in slices do
-		local c = if i % 2 == 1 then hex("#D7DCE6") else hex("#8D94A6")
-		rect(holder, s[1], 0.5 - s[2] / 2, 0.075, s[2], c, 6, { Stroke = 1, StrokeColor = hex("#2F3442") })
-	end
-	return holder
-end
-
---[[
-	A drill pillar (Drone Flight): stacked stone blocks with glowing ore bands, a riveted
-	metal collar and a stepped drill bit at the end facing the gap. The holder is always
-	100 units tall and `w` wide (its content never stretches): a top pillar is placed with
-	its bottom at the gap's top (anchor 0.5, 1), a bottom one with its top at the gap's
-	bottom (anchor 0.5, 0); the rest runs off the field. `top` = it hangs from the top.
-]]
-function Art.pillar(parent: Instance, top: boolean, w: number, variant: string?): Frame
-	local holder = Art.box(parent, { Name = "Pillar", Anchor = Vector2.new(0.5, if top then 1 else 0), Transparency = 1, Z = 6 })
-	local H = 100
-	local night = variant == "night"
-	local stone, stone2, mortar = hex("#8C8A96"), hex("#7A7886"), hex("#3A3846")
-	if variant == "dusk" then
-		stone, stone2, mortar = hex("#C08A6A"), hex("#A8765C"), hex("#3A2228")
-	elseif night then
-		stone, stone2, mortar = hex("#5E6080"), hex("#54566F"), hex("#22233A")
-	end
-	-- u = units from the gap end; returns the holder's 0..1 y of that point
-	local function yAt(u: number, h: number): number
-		return if top then (H - u - h) / H else u / H
-	end
-	local function band(u: number, h: number, x: number, bw: number, c: Color3, z: number, p: any?): Frame
-		return rect(holder, x / w, yAt(u, h), bw / w, h / H, c, z, p)
-	end
-	-- the column (64 units from the gap end: the most a pillar ever shows)
-	band(9, 64, 0.6, w - 1.2, mortar, 3, { Stroke = 2, StrokeColor = Art.Outline })
-	local u, row = 9.4, 0
-	while u < 72 do
-		if row % 4 == 2 then
-			-- an ore band: dark rock, glowing ore pixels
-			band(u, 5, 1, w - 2, hex("#2A2536"), 3)
-			for i = 1, 2 do
-				local c = ORES[(row + i) % #ORES + 1]
-				local ox = if i == 1 then w * 0.25 else w * 0.62
-				band(u + 0.9, 3.2, ox - 1.2, 3.2, c, 3, { Transparency = 0.6, Radius = 3 })
-				band(u + 1.7, 1.6, ox - 0.4, 1.6, c, 3)
-			end
-		else
-			local c = if row % 2 == 0 then stone else stone2
-			local g = seq(shade(c, 0.14), shade(c, -0.14))
-			if row % 2 == 0 then
-				band(u, 5, 1, w / 2 - 1.3, c, 3, { Gradient = g, GradientRotation = 0 })
-				band(u, 5, w / 2 + 0.3, w / 2 - 1.3, c, 3, { Gradient = g, GradientRotation = 0 })
-			else
-				band(u, 5, 1, w * 0.25 - 0.6, c, 3, { Gradient = g, GradientRotation = 0 })
-				band(u, 5, w * 0.25 + 0.6, w * 0.5 - 1.2, c, 3, { Gradient = g, GradientRotation = 0 })
-				band(u, 5, w * 0.75, w * 0.25 - 1, c, 3, { Gradient = g, GradientRotation = 0 })
-			end
-		end
-		u += 5.6
-		row += 1
-	end
-	-- the collar: riveted metal, a little wider than the column
-	band(6, 3.6, -0.8, w + 1.6, hex("#B7BDC9"), 4, { Stroke = 2, StrokeColor = Art.Outline, Gradient = seq(hex("#E6EAF0"), hex("#7D8494")), GradientRotation = 0 })
-	for i = 1, 3 do
-		band(7.3, 1, w * i / 4 - 0.5, 1, hex("#4A5060"), 4)
-	end
-	-- the drill bit: stepped slices to a point, light / dark (a spiral)
-	local steps = { { 4.6, 0.72 }, { 3.2, 0.52 }, { 1.8, 0.34 }, { 0.4, 0.16 } }
-	for i, s in steps do
-		local bw = w * s[2]
-		band(s[1], 1.6, (w - bw) / 2, bw, if i % 2 == 1 then hex("#D7DCE6") else hex("#8D94A6"), 4, { Stroke = 1, StrokeColor = hex("#2F3442") })
-	end
-	return holder
-end
-
--- The drone: MinigameConfig.DroneImage (a detailed icon), with a spinning propeller blur on top.
-function Art.drone(parent: Instance): Frame
-	local holder = Art.box(parent, { Name = "Drone", Transparency = 1, Z = 10 })
-	local img = Instance.new("ImageLabel")
-	img.Name = "Art"
-	img.BackgroundTransparency = 1
-	img.Image = MinigameConfig.DroneImage
-	img.ScaleType = Enum.ScaleType.Fit
-	img.Size = UDim2.fromScale(1.35, 1.35)
-	img.AnchorPoint = Vector2.new(0.5, 0.5)
-	img.Position = UDim2.fromScale(0.5, 0.5)
-	img.ZIndex = 6
-	img.Parent = holder
-	Art.box(holder, { Name = "Prop", Size = UDim2.fromScale(0.9, 0.08), Position = UDim2.fromScale(0.5, -0.12), Color = Color3.new(1, 1, 1), Transparency = 0.45, Radius = UDim.new(0.5, 0), Z = 7 })
-	return holder
-end
-
--- The propeller blur's spin, every frame.
-function Art.spin(drone: Frame, t: number)
-	local prop = drone:FindFirstChild("Prop") :: Frame?
+-- A rotor blur (Prop) spins.
+function Art.spin(f: Frame, t: number)
+	local prop = f:FindFirstChild("Prop") :: Frame?
 	if prop then
 		prop.Size = UDim2.fromScale(0.25 + 0.65 * math.abs(math.sin(t * 40)), 0.08)
 	end
 end
 
--- A soft glow behind an item: two faint rings of its colour (Art.pulse breathes it).
-function Art.halo(parent: Instance, color: Color3): Frame
-	local h = Art.box(parent, { Name = "Halo", Size = UDim2.fromScale(2, 2), Color = color, Transparency = 0.84, Radius = UDim.new(0.5, 0), Z = 3 })
-	Art.box(h, { Name = "Inner", Size = UDim2.fromScale(0.7, 0.7), Color = shade(color, 0.3), Transparency = 0.72, Radius = UDim.new(0.5, 0), Z = 3 })
-	return h
-end
-
-function Art.pulse(item: Frame, t: number)
-	local h = item:FindFirstChild("Halo") :: Frame?
+-- A halo (Halo) breathes.
+function Art.pulse(f: Frame, t: number)
+	local h = f:FindFirstChild("Halo") :: Frame?
 	if h then
 		local k = 1.85 + 0.18 * math.sin(t * 5)
 		h.Size = UDim2.fromScale(k, k)
 	end
 end
 
--- A cut crystal: a square turned 45°, a light facet and a sparkle.
-local function crystal(holder: Frame, color: Color3, rainbow: boolean?)
-	local body = Art.box(holder, {
-		Size = UDim2.fromScale(0.72, 0.72),
-		Rotation = 45,
-		Color = color,
-		Radius = UDim.new(0.12, 0),
-		Stroke = 2,
-		StrokeColor = shade(color, -0.65),
-		Gradient = if rainbow then RAINBOW else seq(shade(color, 0.4), shade(color, -0.25)),
-		GradientRotation = if rainbow then 0 else 45,
-		Z = 4,
-	})
-	rect(body, 0.12, 0.12, 0.36, 0.36, Color3.new(1, 1, 1), 5, { Transparency = 0.3, Radius = UDim.new(0.2, 0) })
-	rect(body, 0.52, 0.52, 0.36, 0.36, shade(color, -0.35), 5, { Transparency = 0.4, Radius = UDim.new(0.2, 0) })
-end
-
--- An ore nugget: a lumpy cluster of three rounded chunks with shine pixels.
-local function nugget(holder: Frame, color: Color3)
-	local dark = shade(color, -0.55)
-	local function lump(x, y, w, h, k)
-		rect(holder, x, y, w, h, color, 4, { Stroke = 2, StrokeColor = dark, Radius = UDim.new(0.3, 0), Gradient = seq(shade(color, k), shade(color, -0.25)) })
-	end
-	lump(0.1, 0.22, 0.46, 0.44, 0.35)
-	lump(0.44, 0.16, 0.42, 0.42, 0.45)
-	lump(0.18, 0.42, 0.66, 0.42, 0.25)
-	rect(holder, 0.24, 0.3, 0.12, 0.09, Color3.new(1, 1, 1), 5, { Transparency = 0.15 })
-	rect(holder, 0.58, 0.24, 0.09, 0.07, Color3.new(1, 1, 1), 5, { Transparency = 0.3 })
-	rect(holder, 0.5, 0.62, 0.14, 0.08, dark, 5, { Transparency = 0.35 })
-end
-
--- A falling gem (Gem Catch): low values are ore nuggets, high ones cut crystals; with a halo.
-function Art.drop(parent: Instance, gem: any): Frame
-	local holder = Art.box(parent, { Name = "Gem", Transparency = 1, Z = 10 })
-	Art.halo(holder, gem.Color)
-	if (gem.Value or 1) >= 5 then
-		crystal(holder, gem.Color, gem.Rainbow)
-	else
-		nugget(holder, gem.Color)
-	end
-	return holder
+function Art.animate(f: Frame, t: number)
+	Art.flicker(f, t)
+	Art.spin(f, t)
+	Art.pulse(f, t)
 end
 
 --[[ Pops: "+5" labels that rise and fade (pooled) ]]
@@ -893,9 +910,20 @@ function Art.Dice(props: any)
 	})
 end
 
---[[ A card's picture: the game's own scene, still ]]
+--[[ The skin's kinds, as the games ask for them ]]
 
-Art.Variant = { SpikeDash = "day", DroneFlight = "dusk", GemCatch = "night" }
+-- A Gem Catch pickup's kind and spec (MinigameSkin GemCatch.pickups[gemId]).
+function Art.pickup(gemId: string): (string, any)
+	local p = (Skin.GemCatch and Skin.GemCatch.pickups and Skin.GemCatch.pickups[gemId]) or {}
+	return p.kind or "crystal", { color = Skin.color(p.color), rainbow = p.rainbow == true }
+end
+
+-- The Drone Flight flyer's kind and spec (MinigameSkin DroneFlight.player / image).
+function Art.flyer(skin: any): (string, any)
+	return (skin and skin.player) or "copter", { image = skin and skin.image }
+end
+
+--[[ A card's picture: the game's own scene, still, with its skin's kinds ]]
 
 function Art.preview(gameId: string, frame: Frame, thumbnail: string, w: number, h: number, g: any)
 	frame:ClearAllChildren()
@@ -904,6 +932,8 @@ function Art.preview(gameId: string, frame: Frame, thumbnail: string, w: number,
 	corner.Parent = frame
 	local W = math.clamp(100 * w / math.max(1, h), 60, 400)
 	local field = Field.new(frame, W)
+	local skin = Skin.of(gameId) or {}
+	local hz = skin.hazards or {}
 	local function img(x, y, iw, ih)
 		local i = Instance.new("ImageLabel")
 		i.BackgroundTransparency = 1
@@ -917,36 +947,39 @@ function Art.preview(gameId: string, frame: Frame, thumbnail: string, w: number,
 	end
 	if gameId == "SpikeDash" then
 		local ground = 76
-		Art.scene(frame, field, "day", ground):Render(30, 0)
+		Art.scene(frame, field, skin, ground):Render(30, 0)
 		img(W * 0.22, ground + 2, 34, 40)
-		local s = Art.spikes(frame, 2, 12)
+		local s = Art.make(hz.row or "spikes", frame, { n = 2, unit = 12 })
 		field:place(s, W * 0.62, ground, 24, Art.spikeH(12))
-		local b = Art.bomb(frame)
+		local b = Art.make(hz.ball or "bomb", frame)
 		field:place(b, W * 0.86, ground - 7, 14, 14)
-		local f = Art.flyer(frame)
+		local f = Art.make(hz.flyer or "rocket", frame)
 		field:place(f, W * 0.66, ground - 30, 22, 13)
 	elseif gameId == "DroneFlight" then
 		local ground = 90
-		Art.scene(frame, field, "dusk", ground):Render(60, 0)
+		Art.scene(frame, field, skin, ground):Render(60, 0)
+		local pal = Art.palette(skin)
 		for i, x in { 0.5, 0.86 } do
 			local gapY = if i == 1 then 40 else 54
-			local up = Art.pillar(frame, true, 16, "dusk")
+			local up = Art.make(hz.pillar or "pillar", frame, { top = true, w = 16, pal = pal })
 			field:place(up, W * x, gapY - 18, 16, 100)
-			local down = Art.pillar(frame, false, 16, "dusk")
+			local down = Art.make(hz.pillar or "pillar", frame, { top = false, w = 16, pal = pal })
 			field:place(down, W * x, gapY + 18, 16, 100)
 		end
-		local d = Art.drone(frame)
+		local kind, spec = Art.flyer(skin)
+		local d = Art.make(kind, frame, spec)
 		field:place(d, W * 0.22, 44, 22, 18)
 		d.Rotation = -10
 	else
 		local ground = 84
-		Art.scene(frame, field, "night", ground):Render(10, 0)
+		Art.scene(frame, field, skin, ground):Render(10, 0)
 		local gems = (g and g.Gems) or {}
 		for i, gem in gems do
-			local d = Art.drop(frame, gem)
+			local kind, spec = Art.pickup(gem.Id)
+			local d = Art.make(kind, frame, spec)
 			field:place(d, W * (0.1 + (i - 1) * 0.16), 14 + ((i * 37) % 4) * 11, 14, 14)
 		end
-		local b = Art.bomb(frame)
+		local b = Art.make(hz.drop or "bomb", frame)
 		field:place(b, W * 0.9, 56, 14, 14)
 		img(W * 0.5, ground + 2, 32, 42)
 	end

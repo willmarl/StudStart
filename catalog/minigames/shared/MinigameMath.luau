@@ -103,7 +103,7 @@ function MinigameMath.distance(c: any, t: number): number
 end
 
 -- Spike Dash's mix at run time t: the random extra spacing (shrinking), the bomb and the
--- flying drill's shares (growing). Spacing never drops below the jump / roll + Reaction.
+-- flyer's shares (growing). Spacing never drops below the jump / roll + Reaction.
 function MinigameMath.spikeMix(g: any, t: number): (number, number, number)
 	local spread = ramp(g.Spread, -(g.SpreadShrink or 0), g.SpreadMin or g.Spread, t)
 	local bomb = ramp(g.BombShare, g.BombGrow or 0, g.BombMax or g.BombShare, t)

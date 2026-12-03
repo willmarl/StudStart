@@ -24,8 +24,9 @@
 	      which replicates to you alone, with every script removed; the games clone it into a
 	      ViewportFrame. Once per player per session.
 
-	The arcade: a StudKit WorldPad "MINI GAMES" in the AFK Pit's arcade slot (AfkPitMath.layout);
-	the client opens the window when you step on it.
+	The arcade: a StudKit WorldPad in the AFK Pit's arcade slot (AfkPitMath.layout), its sign and
+	colour from MinigameSkin (text.arcade, text.arcadeSub, look.arcade); the client opens the
+	window when you step on it.
 	Attributes (Player): MinigameBest<Id>, MinigameLeft / MinigameCap, MinigameResetAt.
 	Analytics: MinigameStart (game id), MinigameEnd (value = score; game id, score bucket,
 	"reward" | "capped" | "none" | "rejected").
@@ -44,6 +45,7 @@ local WorldPad = require(Shared.UI.StudKit.Components.WorldPad)
 local WorldText = require(Shared.UI.StudKit.Components.WorldText)
 local Minigames = require(Shared.Features.minigames.MinigameConfig)
 local MinigameMath = require(Shared.Features.minigames.MinigameMath)
+local Skin = require(Shared.Features.minigames.MinigameSkin)
 local AfkPitMath = require(Shared.Features.afkpit.AfkPitMath)
 
 local MinigameBoards = require(script.Parent.MinigameBoards)
@@ -73,16 +75,16 @@ local function buildArcade()
 		name = "Arcade",
 		cframe = CFrame.new(slot.center),
 		size = slot.size,
-		variant = "purple",
+		variant = Skin.look.arcade,
 	})
 	pad:SetAttribute("Minigames", true)
 	WorldText.new({
 		parent = pad,
 		offset = Vector3.new(0, 5, 0),
 		size = "station",
-		title = "MINI GAMES",
-		style = "purple",
-		sub = "Step on to play",
+		title = Skin.text.arcade,
+		style = Skin.look.arcade,
+		sub = Skin.text.arcadeSub,
 	})
 	return pad
 end

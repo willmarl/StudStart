@@ -10,8 +10,8 @@
 	     b. the server (MinigameService's MinigameRig remote): it builds the rig and puts it,
 	        scripts stripped, in a disabled ScreenGui "MinigameRig" in your PlayerGui (which
 	        replicates to you alone); this clones it.
-	     The in-game character is an excavator with the avatar in its cab, so the character
-	     itself is never cloned.
+	     The in-game character is never cloned (a game's character may be a vehicle or carry
+	     gear the 2D games shouldn't show).
 	  2. until the rig is there, or if both fail: your full-body avatar thumbnail
 	     (rbxthumb Avatar 420) with a run bob and a squash on landing.
 

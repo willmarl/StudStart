@@ -8,6 +8,9 @@
 	  product-id   items still at id 0 (warn; fail with --launch)
 	  off-sale     Config/Store.onSale still false (warn; fail with --launch)
 	  todo         `TODO(agent)` markers left (warn; fail with --launch)
+	  theme        a feature's skin (manifest `skin`, e.g. the mini games' shared/MinigameSkin)
+	               still the catalog's default look: `themed` not true (warn; fail with
+	               --launch). A game's features take the game's own theme (CONTRACT "Skins")
 	Run from the game folder (paths relative to it).
 ]]
 
@@ -102,6 +105,31 @@ function Doctor.run(opts: any?): { any }
 		end
 	else
 		add("fail", "prices", "StoreMath", tostring(StoreMath))
+	end
+
+	-- theme: a feature that ships a default look keeps it in its skin until the game reskins it
+	local okM, manifests = pcall(Gen.manifests, ".")
+	if okM and type(manifests) == "table" then
+		local ids = {}
+		for id in manifests do
+			table.insert(ids, id)
+		end
+		table.sort(ids)
+		for _, id in ids do
+			local m = manifests[id]
+			local name = type(m.skin) == "string" and string.match(m.skin, "^shared/([%w_]+)$")
+			if type(m.skin) == "string" then
+				local path = `src/features/{id}/{m.skin}.luau`
+				local okS, skin = pcall(function()
+					return Loader.require(shared.Features[id][name])
+				end)
+				if not name or not okS or type(skin) ~= "table" then
+					add("fail", "theme", path, `the skin must be a shared module that loads (skin = "shared/<Module>"): {if okS then "not a table" else tostring(skin)}`)
+				elseif skin.themed ~= true then
+					add(if o.launch then "fail" else "warn", "theme", `{path}: still the catalog's default look`, `reskin the {string.lower(m.name or id)} to this game's theme: {m.skin}.luau (then themed = true)`)
+				end
+			end
+		end
 	end
 	return found
 end

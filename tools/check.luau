@@ -80,6 +80,11 @@ end
 if fs.isDir(dir) then
 	local okd, outd = Cli.exec("lune", { "run", "doctor" }, dir)
 	check("doctor passes on CheckGame", okd, Cli.summary(outd, "doctor:") or string.sub(outd, 1, 400))
+	-- a new game's mini games are the catalog's default look until it reskins them: the doctor says so
+	check("doctor warns that CheckGame's mini games still wear the default skin (theme)",
+		string.find(outd, "WARN  theme  src/features/minigames/shared/MinigameSkin.luau", 1, true) ~= nil
+			and string.find(outd, "reskin the mini games to this game's theme: shared/MinigameSkin.luau", 1, true) ~= nil,
+		string.sub(outd, 1, 300))
 	if not okd then
 		for line in string.gmatch(outd, "[^\r\n]+") do
 			if string.find(line, "FAIL", 1, true) then
