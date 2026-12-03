@@ -2,7 +2,9 @@
 	Rewards, the pure half: one typed "grant" endpoint every reward source posts to (daily
 	calendar, quests, gifts, codes, the Foo plate...). A reward list is { { kind = ..., ... } }.
 	Each kind has a handler: apply(d, r, ctx) changes the save and returns a line for the
-	player ("+50 Coins"); text(r) previews it without granting. PURE: the server's Core/Rewards
+	player ("+50 Coins"); text(r, player?) previews it without granting. A line is a keyed
+	sentence (Config/Text, docs/localization.md): with a player in that player's language (the
+	server; apply passes ctx.player), else the client's own language. PURE: the server's Core/Rewards
 	wraps it in a save update; the client and the checks use text().
 
 	Core kinds:
@@ -17,49 +19,55 @@ local Game = require(script.Parent.Parent.Config.Game)
 local Features = require(script.Parent.Features)
 local Boosts = require(script.Parent.Boosts)
 local Format = require(script.Parent.Parent.UI.StudKit.Core.Format)
+local Loc = require(script.Parent.Loc)
 
 local RewardMath = {}
 
-export type Handler = { apply: (d: any, r: any, ctx: any) -> string?, text: (r: any) -> string }
+export type Handler = { apply: (d: any, r: any, ctx: any) -> string?, text: (r: any, player: any?) -> string, name: ((r: any) -> string)? }
 
 local kinds: { [string]: Handler } = {}
 local loaded = false
 
-local function clock(seconds: number): string
-	local m = math.floor(seconds / 60)
-	if m >= 60 and m % 60 == 0 then
-		return `{m // 60} h`
-	end
-	return `{m} min`
-end
-
+-- The lines are keyed (Config/Text "core.*", docs/localization.md): with a player (the server's
+-- grant lines, ctx.player) in that player's language, else Loc.t (the client's own language;
+-- English on the server and in Lune).
 kinds.currency = {
-	apply = function(d, r, _ctx)
+	apply = function(d, r, ctx)
 		local n = math.max(0, math.floor(tonumber(r.amount) or 0))
 		d[Game.currency.key] += n
-		return RewardMath.text(r)
+		return RewardMath.text(r, ctx.player)
 	end,
-	text = function(r)
-		return `+{Format.commas(math.floor(tonumber(r.amount) or 0))} {Game.currency.name}`
+	text = function(r, player)
+		local args = { amount = Format.commas(math.floor(tonumber(r.amount) or 0)), currency = Game.currency.name }
+		return if player then Loc.forPlayer(player, "core.currencyGain", args) else Loc.t("core.currencyGain", args)
 	end,
 }
 kinds.boost = {
 	apply = function(d, r, ctx)
 		Boosts.addTimed(d, r.boost or Game.currency.key, math.max(0, tonumber(r.seconds) or 0), ctx.now)
-		return RewardMath.text(r)
+		return RewardMath.text(r, ctx.player)
 	end,
-	text = function(r)
-		return `x2 {r.boost or Game.currency.name} for {clock(tonumber(r.seconds) or 0)}`
+	text = function(r, player)
+		-- "x2 Coins for 1 h" (whole hours) / "x2 Coins for 30 min"
+		local m = math.floor((tonumber(r.seconds) or 0) / 60)
+		local boost = r.boost or Game.currency.name
+		if m >= 60 and m % 60 == 0 then
+			local hours = { boost = boost, n = tostring(m // 60) }
+			return if player then Loc.forPlayer(player, "core.boostForHours", hours) else Loc.t("core.boostForHours", hours)
+		end
+		local minutes = { boost = boost, n = tostring(m) }
+		return if player then Loc.forPlayer(player, "core.boostForMinutes", minutes) else Loc.t("core.boostForMinutes", minutes)
 	end,
 }
 kinds.counter = {
-	apply = function(d, r, _ctx)
+	apply = function(d, r, ctx)
 		local key = tostring(r.key)
 		d.Counters[key] = (d.Counters[key] or 0) + (tonumber(r.amount) or 0)
-		return RewardMath.text(r)
+		return RewardMath.text(r, ctx.player)
 	end,
-	text = function(r)
-		return `+{r.amount or 0} {r.key}`
+	text = function(r, player)
+		local args = { amount = tostring(r.amount or 0), counter = tostring(r.key) }
+		return if player then Loc.forPlayer(player, "core.counterGain", args) else Loc.t("core.counterGain", args)
 	end,
 }
 
@@ -91,18 +99,30 @@ function RewardMath.has(kind: string): boolean
 	return kinds[kind] ~= nil
 end
 
--- One reward's player-facing text (no grant).
-function RewardMath.text(r: any): string
+-- One reward's player-facing text (no grant). `player` (server side): in that player's
+-- language (Loc.forPlayer); without it the client's own language (Loc.t), English on the server.
+function RewardMath.text(r: any, player: any?): string
 	RewardMath.load()
 	local h = kinds[r.kind]
-	return if h then h.text(r) else `?{tostring(r.kind)}`
+	return if h then h.text(r, player) else `?{tostring(r.kind)}`
 end
 
--- The lines for a whole list (previews: calendar cards, quest rows).
-function RewardMath.lines(list: { any }): { string }
+-- A reward's bare name when its kind has one (a pet: "Lava Pup"), for small slots; else nil.
+-- (Never strip a prefix off text(): the prefix is translated.)
+function RewardMath.name(r: any): string?
+	RewardMath.load()
+	local h: any = kinds[r.kind]
+	if h and type(h.name) == "function" then
+		return h.name(r)
+	end
+	return nil
+end
+
+-- The lines for a whole list (previews: calendar cards, quest rows); `player` as in text().
+function RewardMath.lines(list: { any }, player: any?): { string }
 	local out = {}
 	for _, r in list do
-		table.insert(out, RewardMath.text(r))
+		table.insert(out, RewardMath.text(r, player))
 	end
 	return out
 end
