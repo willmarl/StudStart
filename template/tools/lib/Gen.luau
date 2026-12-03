@@ -129,6 +129,7 @@ function Gen.entry(gameDir: string, m: any): (any, { string })
 	for _, path in m.rewardKinds or {} do
 		table.insert(e.rewardKinds, module(path, "shared"))
 	end
+	module(m.skin, "shared") -- (the look a game reskins: validated here, read by the doctor, not registered)
 	for _, c in m.checks or {} do
 		if not fs.isFile(`{base}/{c}.luau`) then
 			table.insert(problems, `{m.id}: check {c}.luau is missing`)

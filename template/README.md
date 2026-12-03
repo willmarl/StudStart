@@ -8,7 +8,7 @@ Made with StudStart. Read this, then `docs/GAME.md` (the pitch and loop) and `do
 rokit install && wally install          # tools + React-lua (once)
 lune run check                          # every check: "check: N passed, M failed"
 lune run check-one core <feature>       # a faster loop on one area
-lune run doctor                         # the hard rules (emoji, flat images, prices, ids, on-sale, TODOs)
+lune run doctor                         # the hard rules (emoji, flat images, prices, ids, on-sale, TODOs, themes)
 lune run generate                       # after editing any feature.luau or project.base.json
 lune run add <id>                       # copies a feature in from StudStart (studstart.json `studstart`)
 lune run remove <id>
@@ -28,3 +28,6 @@ rojo build -o build/{{gameName}}.rbxl
 
 ## Work left for the agent
 `lune run doctor` lists every `TODO(agent)` marker; `lune run doctor --launch` fails on any left.
+It also warns ("theme") for each feature still in the catalog's default look: reskin its skin
+(the mini games: `src/features/minigames/shared/MinigameSkin.luau`) to this game's theme and set
+`themed = true`.

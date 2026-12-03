@@ -1,6 +1,6 @@
 --[[
 	The Mini Games' client start (docs/CONTRACT.md "Client Start"):
-	  - the arcade: stepping onto the "MINI GAMES" pad in the AFK Pit opens the window (once per
+	  - the arcade: stepping onto the arcade pad in the AFK Pit opens the window (once per
 	    step on; step off and on again to reopen it after closing)
 	  - death or a respawn gives the keys back (client/Input) and closes the window
 	  - Studio: PlayerGui.MinigamesApi (BindableFunction: "open" | "play" id | "top" id) for MCP

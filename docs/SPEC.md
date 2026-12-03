@@ -35,6 +35,9 @@ The UI is StudKit (the `StudKit` repo next to StudStart): copied in with StudKit
   id 0, or a real id while `Config/Store.onSale` is false (items are created off sale; the switch
   flips at launch, the vault's Launch Checklist). Windows ask `StoreMath.soon` / `.test`, never
   the id alone.
+- A feature keeps its gameplay but takes the game's own theme: a feature that ships art (the mini
+  games) keeps its look in a skin module (manifest `skin`, docs/CONTRACT.md "Skins") that every
+  game reskins; the doctor warns until it does.
 - Comments explain why, in plain words, with a web-dev analogy where it helps.
 - No personal machine or environment details anywhere (no host names, no offload notes).
 
@@ -77,6 +80,7 @@ return {
   conflicts = {},
   settings = { currency = "Coins" },-- substituted in the copied files ({{currency}})
   save = "shared/QuestSave",        -- a module returning { field = "Quests", default = {...}, sanitize = fn }
+  skin = nil,                       -- a feature with its own art: its look, which games reskin ("shared/MinigameSkin")
   remotes = { functions = { "GetQuests", "ClaimQuest" }, events = {} },
   server = "server/QuestService",   -- has .Start(); started by the core after the save loads
   client = "client/QuestsUI",       -- has .Start() or mounts UI through the HUD slots
@@ -123,7 +127,8 @@ installed features' manifests. The core uses it so no shared file is ever edited
   "TODO for the agent" (the `-- TODO(agent):` markers left in the copied files).
 - `lune run list`: the catalog, one line each (also written to docs/INDEX.md).
 - `lune run doctor`: every hard rule as a check (no emoji, no flat image keys, prices end in 9,
-  tap floor, products with names/prices, no TODO(agent) left before launch), with the fix.
+  tap floor, products with names/prices, no TODO(agent) left and no feature still in the
+  catalog's default skin before launch), with the fix.
 - In the game: `lune run check`, `lune run check-one <names>`.
 Output is short and machine-readable first (a summary line), human-readable second.
 

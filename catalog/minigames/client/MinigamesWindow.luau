@@ -1,10 +1,13 @@
 --[[
 	The Mini Games window (manifest `windows.minigames`; ported from DigPower's UI/Minigames). The
 	core mounts it while it's open (one window at a time); the arcade pad in the AFK Pit opens it
-	(client/MinigamesClient), and its red X closes it.
+	(client/MinigamesClient), and its red X closes it. Every name, line and colour it shows that
+	belongs to the theme comes from shared/MinigameSkin (the title, the subtitle, each game's
+	name, blurb, card colour and controls line, the header's icon and variant, the dark body);
+	the generic words (Play, Top 10, Game Over, Score, Best) are the window's own.
 
-	  cards    a purple header with the dice and "Mini Games" (today's rewarded runs as a chip),
-	           "Beat the best scores of the game!", then the three games side by side (a sideways
+	  cards    the skin's header and title (today's rewarded runs as a chip), the skin's
+	           subtitle, then the three games side by side (a sideways
 	           scroll when they don't fit, on small phones): each a still of its own scene
 	           (Art.preview), its name, one line, "Best: 290" (MinigameBest<Id>), a yellow Top 10
 	           and a green Play
@@ -41,6 +44,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Minigames = require(Shared.Features.minigames.MinigameConfig)
 local MinigameMath = require(Shared.Features.minigames.MinigameMath)
+local Skin = require(Shared.Features.minigames.MinigameSkin)
 
 local Kit = require(script.Parent.Kit)
 local Art = require(script.Parent.Art)
@@ -64,9 +68,9 @@ MinigamesUI.TopSize = Vector2.new(860, 860)
 local CARD_MIN = 300 -- a card's narrowest; three narrower than this scroll sideways
 local AGAIN_LOCK = 0.8 -- seconds after a game over before Space / Enter plays again
 
--- the HUD's dark boxes and the Top 10's rows
-local BOX = Color3.fromHex("#0D1430")
-local INK = Color3.fromHex("#07080C")
+-- the HUD's dark boxes and the Top 10's rows (the skin's look)
+local BOX = Skin.color(Skin.look.box)
+local INK = Skin.color(Skin.look.ink)
 local BODY_PAD = 8 -- their window padding (the dark backdrop reaches out over it)
 local BRONZE = { stops = { Color3.fromHex("#FFB27A"), Color3.fromHex("#C8692E") }, stroke = Color3.fromHex("#2A1200") }
 
@@ -86,6 +90,11 @@ end
 
 local function label(props: any)
 	return e(Kit.StrokedText, props)
+end
+
+-- A game's skin entry (its name, blurb, colour, controls); a stand-in for an id it lacks.
+local function skinOf(id: string): any
+	return Skin.of(id) or { name = id, blurb = "", color = "#9B9A9B", controls = { keys = "", touch = "" } }
 end
 
 local function headshot(userId: number): string
@@ -116,6 +125,7 @@ end
 
 local function Card(props: any)
 	local g = props.game
+	local look = skinOf(g.Id)
 	local w, h = props.w, props.h
 	local pad = 14
 	local picH = math.floor(h * 0.4)
@@ -123,7 +133,7 @@ local function Card(props: any)
 	local btnW = math.floor((w - 3 * pad) / 2)
 	local y = pad + picH + 8
 	return e(Kit.Surface, {
-		variant = g.Color,
+		variant = Skin.color(look.color),
 		flat = true,
 		size = "md",
 		Size = UDim2.fromOffset(w, h),
@@ -141,14 +151,14 @@ local function Card(props: any)
 			}),
 		}),
 		Name = label({
-			Text = g.Name,
+			Text = look.name,
 			TextSize = 40,
 			fit = true,
 			Position = UDim2.fromOffset(pad, y),
 			Size = UDim2.fromOffset(w - 2 * pad, 46),
 		}),
 		Description = label({
-			Text = g.Description,
+			Text = look.blurb,
 			TextSize = 24,
 			wrap = true,
 			fit = true,
@@ -235,7 +245,7 @@ local function Cards(props: any)
 	end
 	return e(React.Fragment, nil, {
 		Subtitle = label({
-			Text = "Beat the best scores of the game!",
+			Text = Skin.text.subtitle,
 			TextSize = 36,
 			style = "gold",
 			fit = true,
@@ -271,7 +281,7 @@ local function Backdrop(w: number, h: number)
 		ZIndex = 0,
 	}, {
 		Corner = e("UICorner", { CornerRadius = UDim.new(0, 12) }),
-		Gradient = e("UIGradient", { Color = ColorSequence.new(Color3.fromHex("#2C2F3B"), Color3.fromHex("#1A1B23")), Rotation = 90 }),
+		Gradient = e("UIGradient", { Color = ColorSequence.new(Skin.color(Skin.look.backdrop[1]), Skin.color(Skin.look.backdrop[2])), Rotation = 90 }),
 	})
 end
 
@@ -371,7 +381,7 @@ local function TopView(props: any)
 	}
 	local tabW = math.min(250, math.floor((w - 20) / #Minigames.Games) - 10)
 	for i, g in Minigames.Games do
-		tabs[g.Id] = e(Tab, { text = g.Name, active = g.Id == id, order = i, w = tabW, h = tabH - 8, onActivated = function()
+		tabs[g.Id] = e(Tab, { text = skinOf(g.Id).name, active = g.Id == id, order = i, w = tabW, h = tabH - 8, onActivated = function()
 			props.onTab(g.Id)
 		end })
 	end
@@ -428,11 +438,11 @@ end
 -- The game screen
 --------------------------------------------------------------------------------
 
-local HOW = {
-	SpikeDash = { keys = "Space / W = Jump (twice in the air)  -  S / Ctrl = Dash down / Roll", touch = "Tap = Jump (twice in the air)  -  Roll = Dash down / Roll", button = "Roll" },
-	DroneFlight = { keys = "Space / W / Tap = Fly up  -  S / Ctrl = Dive", touch = "Tap = Fly up  -  Dive = Dive down", button = "Dive" },
-	GemCatch = { keys = "A / D or drag = Move", touch = "Drag = Move" },
-}
+-- the controls line and the touch button's word per game (MinigameSkin <game>.controls)
+local HOW = {}
+for _, g in Minigames.Games do
+	HOW[g.Id] = skinOf(g.Id).controls
+end
 MinigamesUI.How = HOW
 
 -- The game-over panel's reward line (one compact line: the reward or why none, and the runs left).
@@ -504,7 +514,7 @@ local function PlayScreen(props: any)
 		-- the run's first input: the run starts now, and so does the server's clock
 		local function begin(kind: string, value: any)
 			if not atPit() then
-				setFailure("Park at the Practice Pit to play")
+				setFailure(Skin.text.notAtPit)
 				go("failed")
 				return
 			end
@@ -538,7 +548,7 @@ local function PlayScreen(props: any)
 				if alive then
 					setResult(r)
 					if r.Ok and r.NewBest then
-						Kit.Sound.play("reward")
+						Kit.Sound.play(Skin.sounds.newBest)
 					end
 				end
 			end)
@@ -890,11 +900,10 @@ local function View(props: any)
 		end
 	end
 	return e(Kit.Window, {
-		title = if mode.kind == "play" then MinigameMath.game(mode.id).Name elseif top then "Top 10" else "Mini Games",
-		-- (a detailed StudKit icon, not DigPower's frame-drawn dice: no flat images)
-		-- TODO(agent): generate a mini-games icon (a game controller) and use it here
-		icon = if top then Kit.icon("trophy") else Kit.icon("star"),
-		headerVariant = "purple",
+		title = if mode.kind == "play" then skinOf(mode.id).name elseif top then "Top 10" else Skin.text.title,
+		-- (a detailed StudKit icon: no flat images; the skin's look.icon)
+		icon = if top then Kit.icon("trophy") else Kit.icon(Skin.look.icon),
+		headerVariant = Skin.look.header,
 		size = size,
 		chips = if left ~= nil and not top
 			then {

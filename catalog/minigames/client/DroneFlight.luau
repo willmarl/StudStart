@@ -1,10 +1,9 @@
 --[[
-	Drone Flight: a flappy game at dusk in the quarry (Art.scene "dusk"). A little mining
-	drone (the game's Drill Drone) falls with gravity; press (tap, click, Space, W, Up,
-	gamepad A) to fly up through the gaps between the drill pillars (stacked stone blocks
-	with glowing ore bands, a drill bit pointing into the gap); S / Down / Ctrl (gamepad X,
-	the touch Dive button) dives: straight to Dive falling speed. One crash ends it (no
-	hearts). The run's first input is a free flap, so nobody drops before their first tap.
+	Drone Flight: a flappy game (its look: MinigameSkin.DroneFlight: the flyer is its `player`
+	kind, the pillars its `pillar` hazard). The flyer falls with gravity; press (tap, click,
+	Space, W, Up, gamepad A) to fly up through the gaps between the pillars; S / Down / Ctrl
+	(gamepad X, the touch Dive button) dives: straight to Dive falling speed. One crash ends it
+	(no hearts). The run's first input is a free flap, so nobody drops before their first tap.
 
 	Pillars stand at fixed distances along the flight (FirstAt, then every Spacing units: the
 	same rule the server clamps the score with, MinigameMath.maxScore), so the score never
@@ -14,7 +13,9 @@
 	Pillars come from a pool (two of each warmed up front), the scene's layers slide.
 ]]
 
-local MinigameMath = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Features"):WaitForChild("minigames"):WaitForChild("MinigameMath"))
+local Features = game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Features"):WaitForChild("minigames")
+local MinigameMath = require(Features:WaitForChild("MinigameMath"))
+local Skin = require(Features:WaitForChild("MinigameSkin"))
 
 local Art = require(script.Parent.Art)
 
@@ -32,13 +33,17 @@ function DroneFlight.new(canvas: Frame, g: any, rng: Random)
 	local world = Art.box(canvas, { Name = "World", Anchor = Vector2.new(0, 0), Position = UDim2.fromScale(0, 0), Transparency = 1, Z = 1 })
 	self.world = world
 	self.field = Art.Field.new(canvas)
-	self.scene = Art.scene(world, self.field, "dusk", g.Ground)
+	local skin = Skin.of("DroneFlight") or {}
+	local pillar = (skin.hazards and skin.hazards.pillar) or "pillar"
+	self.scene = Art.scene(world, self.field, skin, g.Ground)
+	local pal = Art.palette(skin)
 	self.pool = Art.Pool.new(function(key: any)
-		return Art.pillar(world, key == "up", g.PillarW, "dusk")
+		return Art.make(pillar, world, { top = key == "up", w = g.PillarW, pal = pal })
 	end)
 	self.pool:warm("up", 5)
 	self.pool:warm("down", 5)
-	self.drone = Art.drone(world)
+	local kind, spec = Art.flyer(skin)
+	self.drone = Art.make(kind, world, spec)
 	self:Render(0)
 	return self
 end
@@ -128,11 +133,11 @@ function DroneFlight:Render(dt: number)
 		field:place(p.up, x, p.top, g.PillarW, 100)
 		field:place(p.down, x, p.bottom, g.PillarW, 100)
 	end
-	-- the drone: tilted by its speed, a hover bob while waiting, its propeller spinning
+	-- the flyer: tilted by its speed, a hover bob while waiting, its rotor spinning
 	local bob = if self.started then 0 else math.sin(self.anim * 3) * 2
 	field:place(self.drone, g.Drone.X, self.y + bob, g.Drone.W, g.Drone.H)
 	self.drone.Rotation = math.clamp(self.vy * 0.3, -22, 40)
-	Art.spin(self.drone, self.anim)
+	Art.animate(self.drone, self.anim)
 end
 
 function DroneFlight:Destroy()

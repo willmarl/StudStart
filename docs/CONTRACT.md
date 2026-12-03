@@ -29,6 +29,7 @@ return {
   needs = { "rewards" },              -- installed first (add pulls them in; remove refuses to orphan)
   settings = { reward = "25" },       -- {{reward}} in any copied text file; strings; may use {{currency}}
   save = "shared/QuestSave",          -- save fragment module (below)
+  skin = "shared/MinigameSkin",       -- the look a game reskins (below, "Skins"); only features that ship one
   server = "server/QuestService",     -- .Start(ctx) (below)
   client = "client/QuestsClient",     -- .Start(ctx) (below)
   remotes = { functions = { "GetQuests", "ClaimQuest" }, events = { "QuestDone" } },
@@ -184,6 +185,20 @@ The generated project maps every installed feature's `smoke.luau` to `ServerStor
 a summary line, then one PASS / FAIL / ERROR line per feature in start order. One feature:
 `return require(game.ServerStorage.Smoke.<id>:Clone())`. (Clone: a ModuleScript runs once per
 instance.) They're inert on a live server: nothing requires them.
+
+## Skins
+A feature that draws its own world or game art (the mini games' scenes, obstacles and pickups)
+ships it as a neutral default and keeps everything theme-specific in ONE shared data module, its
+skin, declared in the manifest (`skin = "shared/<Module>"`): display names, blurbs, palettes,
+colours, image ids, sounds, and each drawn thing as a kind name its client art module draws
+(`Art.draw[kind]`, `Art.layers[kind]`: a game adds its own kinds there). The rules (numbers,
+hitboxes, timings, save and board keys, ids) stay in the feature's config and never change with
+the look. The rule for games: **a feature keeps its gameplay but takes the game's own theme.**
+The skin has `themed = false` in the catalog; the game sets `themed = true` once it has
+reskinned it. Until then `lune run doctor` warns (rule `theme`, fix "reskin the <feature> to this
+game's theme: <skin>.luau") and `--launch` fails. The feature's checks prove its skin is complete
+(every kind drawn, every palette full, the UI's names taken from it). `catalog/minigames` is
+the example (`shared/MinigameSkin`, `client/Art`).
 
 ## Markers
 `-- TODO(agent): <what to decide>` marks what a game must make its own (quest kinds, reward

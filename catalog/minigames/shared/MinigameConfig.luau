@@ -4,16 +4,17 @@
 	the arcade in the AFK Pit while your character stands there (the afkpit feature). The window
 	opens from the arcade pad; the server checks the same area before it starts a run.
 
-	Every number a game plays by lives here, and both sides read it: the client's games move by
+	Every number a game plays by lives here, and both sides read it (how the games LOOK, their
+	names included, is shared/MinigameSkin: a game reskins that, never these rules): the client's games move by
 	these curves, and the server clamps a finished run's score to the most these curves allow in
 	the time that really passed (MinigameMath.maxScore). Units: the play field is 100 units tall
 	(its width follows the screen), speeds in units per second.
 
 	  Spike Dash    an endless runner: your avatar runs; jump the spikes and bombs (twice in the
-	                air), roll under the flying drills (S / Ctrl: a dash down in the air, a roll on
+	                air), roll under the flyers (S / Ctrl: a dash down in the air, a roll on
 	                the ground). 3 hearts: a hit costs one (then a moment of flashing safety).
 	                Score = distance (Points per unit run).
-	  Drone Flight  a flappy game: a drone flies up through gaps in pillars (S / Ctrl dives). One
+	  Drone Flight  a flappy game: a flyer flies up through gaps in pillars (S / Ctrl dives). One
 	                crash ends it. Score = pillars passed. Pillars stand at fixed distances
 	                (FirstAt, Spacing), so the score per second never depends on the screen width.
 	  Gem Catch     gems fall (worth more the rarer they are) and bombs; move left / right (keys
@@ -32,7 +33,7 @@
 	(Core/Rewards "currency"). Only DailyRewards runs a UTC day pay. The checks keep the best any
 	tier pays under RewardPerMinuteMax a minute of play, so the arcade never out-earns the game.
 	-- TODO(agent): Amount from this game's income (DigPower scaled it by the player's progress:
-	-- this life's deepest zone), the drone's image, the art's theme (client/Art: a blocky quarry).
+	-- this life's deepest zone). The look (names, art, colours) is shared/MinigameSkin.
 ]]
 
 local Minigames = {}
@@ -40,9 +41,6 @@ local Minigames = {}
 Minigames.DailyRewards = 15 -- rewarded runs per UTC day (more runs still count for the best and the boards)
 Minigames.Overhead = 5 -- seconds a run costs besides playing (the game-over panel, Play Again, the tap to start)
 Minigames.RewardPerMinuteMax = 300 -- the most any tier may pay, in {{currency}} per minute of play + Overhead
-
--- The drone's picture (Drone Flight): a detailed icon (no flat images). DigPower's Drill Drone.
-Minigames.DroneImage = "rbxassetid://139559888392824"
 
 --[[
 	The server's checks on a run (MinigameService, MinigameMath.finish):
@@ -83,14 +81,12 @@ Minigames.Board = {
 	MaxBackoff = 600,
 }
 
--- The games, in the window's order. Store names are saved data: never rename them.
+-- The games, in the window's order. Ids and Store names are saved data: never rename them (a
+-- game's display name is MinigameSkin <Id>.name).
 Minigames.Games = {
 	{
 		Id = "SpikeDash",
-		Name = "Spike Dash",
-		Description = "Jump the spikes, roll under the drills!",
 		Store = "Mini_SpikeDash_v1",
-		Color = Color3.fromHex("#FF6715"), -- (StudKit orange)
 		-- the run
 		Speed = { Start = 48, Accel = 1.1, Max = 115, Late = { Accel = 0.85, Max = 270 } }, -- (115 at 61 s, ~210 at 3 min, 270 at ~4 min)
 		Points = 1 / 8, -- score per unit run (a run at full speed: 14 a second)
@@ -100,12 +96,12 @@ Minigames.Games = {
 		DoubleJump = 92, -- a second jump in the air (once until you land): its speed up
 		DashFall = 230, -- S / Ctrl in the air: straight down at this speed (and a roll on landing)
 		RollTime = 0.55, -- S / Ctrl on the ground: a roll this long ...
-		RollScale = 0.45, -- ... at this share of your height (under the flying drills)
+		RollScale = 0.45, -- ... at this share of your height (under the flyers)
 		Player = { X = 20, W = 13, H = 19 }, -- your avatar's box (its hitbox is Hitbox of it)
 		Hitbox = 0.7,
-		Lives = 3, -- hearts: a spike, bomb or drill costs one
+		Lives = 3, -- hearts: a spike, bomb or flyer costs one
 		Invulnerable = 1.2, -- seconds of flashing safety after a hit
-		-- obstacles: each is 1-3 spikes, a bomb, or (from FlyerFrom seconds) a flying drill at head
+		-- obstacles: each is 1-3 spikes, a bomb, or (from FlyerFrom seconds) a flyer at head
 		-- height; a gap of the jump's air time (or the roll, the longer) + Reaction (+ up to Spread
 		-- more) apart, so every one can be cleared
 		FirstAt = 2, -- seconds before the first obstacle reaches you
@@ -133,10 +129,7 @@ Minigames.Games = {
 	},
 	{
 		Id = "DroneFlight",
-		Name = "Drone Flight",
-		Description = "Fly the drone between the pillars!",
 		Store = "Mini_DroneFlight_v1",
-		Color = Color3.fromHex("#2FCCFF"), -- (StudKit cyan)
 		Speed = { Start = 36, Accel = 0.45, Max = 58, Late = { Accel = 0.25, Max = 105 } }, -- (58 at 49 s, ~90 at 3 min, 105 at ~3m 57s)
 		Gravity = 230,
 		Flap = 74, -- a flap's speed up (12 units of climb)
@@ -152,7 +145,7 @@ Minigames.Games = {
 		GapStep = 24, -- the most a gap's middle moves from the last one, growing to GapStepMax
 		GapStepGrow = 0.1,
 		GapStepMax = 42,
-		Ceiling = 2, -- the drone can't climb past this (it isn't a death)
+		Ceiling = 2, -- the flyer can't climb past this (it isn't a death)
 		Ground = 92, -- touching the ground is
 		Tiers = {
 			{ Score = 3, Amount = 10 },
@@ -164,10 +157,7 @@ Minigames.Games = {
 	},
 	{
 		Id = "GemCatch",
-		Name = "Gem Catch",
-		Description = "Catch the falling gems, dodge the bombs!",
 		Store = "Mini_GemCatch_v1",
-		Color = Color3.fromHex("#9D2BFF"), -- (StudKit purple)
 		Fall = { Start = 26, Accel = 0.35, Max = 52, Late = { Accel = 0.3, Max = 100 } }, -- (52 at 74 s, ~84 at 3 min, 100 at ~4m 14s)
 		Spawn = { Start = 0.95, Min = 0.42, Faster = 0.008, Late = { Per = -0.0011, To = 0.22 } }, -- seconds between drops (0.42 at 66 s, ~0.29 at 3 min, 0.22 at ~4 min)
 		BombShare = { Start = 0.14, Max = 0.36, Grow = 0.0035, Late = { Per = 0.0012, To = 0.58 } }, -- (0.36 at 63 s, ~0.5 at 3 min, 0.58 at ~4m 06s)
@@ -179,14 +169,15 @@ Minigames.Games = {
 		Player = { Y = 88, W = 15, H = 19 }, -- your avatar (Y = its feet); it catches with its top half
 		Hitbox = 0.8,
 		ItemSize = 9,
-		-- the gems, rarer = worth more
+		-- the gems, rarer = worth more (their look: MinigameSkin GemCatch.pickups[Id]; the Ids are
+		-- internal keys, never shown)
 		Gems = {
-			{ Id = "Copper", Value = 1, Weight = 40, Color = Color3.fromHex("#e0561c") },
-			{ Id = "Tin", Value = 2, Weight = 25, Color = Color3.fromHex("#dfe8f0") },
-			{ Id = "Gold", Value = 3, Weight = 16, Color = Color3.fromHex("#ffcf2e") },
-			{ Id = "Emerald", Value = 5, Weight = 10, Color = Color3.fromHex("#2ee87a") },
-			{ Id = "Ruby", Value = 8, Weight = 6, Color = Color3.fromHex("#ff2e55") },
-			{ Id = "Prism", Value = 15, Weight = 3, Color = Color3.fromHex("#7ff3ff"), Rainbow = true },
+			{ Id = "Copper", Value = 1, Weight = 40 },
+			{ Id = "Tin", Value = 2, Weight = 25 },
+			{ Id = "Gold", Value = 3, Weight = 16 },
+			{ Id = "Emerald", Value = 5, Weight = 10 },
+			{ Id = "Ruby", Value = 8, Weight = 6 },
+			{ Id = "Prism", Value = 15, Weight = 3 },
 		},
 		Tiers = {
 			{ Score = 25, Amount = 10 },
