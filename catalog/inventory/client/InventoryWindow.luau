@@ -20,6 +20,7 @@ local MenuLayout = require(StudKit.Core.MenuLayout)
 local InventoryMath = require(Shared.Features.inventory.InventoryMath)
 local InventoryConfig = require(Shared.Features.inventory.InventoryConfig)
 local Features = require(Shared.Core.Features)
+local Loc = require(Shared.Core.Loc)
 
 local e = React.createElement
 
@@ -85,7 +86,7 @@ return function(props: any)
 			name = it.name,
 			image = art(it),
 			rarity = it.rarity,
-			stat = if it.stat then { icon = "coin", text = it.stat } elseif (it.level or 1) > 1 then { icon = "star", text = `Lv {it.level}` } else nil,
+			stat = if it.stat then { icon = "coin", text = it.stat } elseif (it.level or 1) > 1 then { icon = "star", text = Loc.t("inventory.lv", { n = tostring(it.level) }) } else nil,
 			checked = it.equipped == true,
 			selected = sel ~= nil and it.id == sel.id,
 			selectedVariant = "cyan",
@@ -99,7 +100,7 @@ return function(props: any)
 	if sel then
 		local stats = { { icon = "star", text = sel.rarity or "Common", variant = "purple" } }
 		if (sel.level or 1) > 1 then
-			table.insert(stats, { icon = "rebirth", text = `Level {sel.level}`, variant = "cyan" })
+			table.insert(stats, { icon = "rebirth", text = Loc.t("inventory.level", { n = tostring(sel.level) }), variant = "cyan" })
 		end
 		if sel.stat then
 			table.insert(stats, { icon = "coin", text = sel.stat, variant = "gold" })

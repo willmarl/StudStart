@@ -7,19 +7,17 @@
 
 local SpinMath = require(script.Parent.SpinMath)
 
-local function text(n: number): string
-	return `+{n} {if n == 1 then "Spin" else "Spins"}`
-end
+local text = SpinMath.plusText -- (keyed: with a player, in that player's language)
 
 return {
 	spins = {
-		apply = function(d, r, _ctx)
+		apply = function(d, r, ctx)
 			local n = math.max(0, math.floor(tonumber(r.amount) or 0))
 			local added = SpinMath.add(d.Spin, n)
-			return if added > 0 then text(added) else "Your spin bank is full"
+			return if added > 0 then text(added, ctx and ctx.player) else "Your spin bank is full"
 		end,
-		text = function(r)
-			return text(math.max(0, math.floor(tonumber(r.amount) or 0)))
+		text = function(r, player)
+			return text(math.max(0, math.floor(tonumber(r.amount) or 0)), player)
 		end,
 	},
 }

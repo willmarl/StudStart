@@ -17,5 +17,6 @@ DigPower's playtime gifts via HarvestHex (both shipped).
   (add a feature's kinds, e.g. spins or an egg, to the later gifts).
 - **Notes:** the clock writes the live save table without a push (the window asks the server);
   only time in the game counts; all seven reset at 00:00 UTC; never Robux, never paid random.
+- **Text:** `shared/Text.luau` (1 keyed sentence, `docs/localization.md`): the card label "15 MIN". `GetPlaytime` sends data; the window words the labels and reward lines (`RewardMath.lines`) in the player's language.
 - **Prove it:** `lune run check-one playtime`; in Studio, Play and paste `smoke.luau` into
   execute_luau (Server): expect `PASS`. Then open Gifts, Dev "Gifts: +5 min", claim two cards.

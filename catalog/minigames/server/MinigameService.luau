@@ -9,7 +9,8 @@
 	      AFK Pit (MinigameMath.atPit, with Server.PitMargin); at most one every MinStartGap
 	      seconds. One run at a time: a new Start replaces the old run.
 	  FinishMinigame(token, score) -> { Ok, Reason?, Score, Best, NewBest, Clamped, Lines,
-	      Rewarded, Capped, Left, Cap }
+	      Rewards, Rewarded, Capped, Left, Cap }  (Rewards: the list paid, data the client words
+	      itself; Lines: the granted lines, in the player's language)
 	      the run's token (once: a token is spent on its first Finish); MinigameMath.finish checks
 	      the real time since Start (os.clock), clamps the score to the most the game's curves
 	      allow in that time and rejects absurd ones. Then: a new best is saved (Minigames.Best)
@@ -195,6 +196,7 @@ function MinigameService.Start(ctx: any)
 			NewBest = res.newBest,
 			Clamped = clamped == true,
 			Lines = lines,
+			Rewards = if res.rewarded then rewards else {}, -- (data: the client makes the words)
 			Rewarded = res.rewarded,
 			Capped = #rewards > 0 and not res.rewarded,
 			Left = res.left,

@@ -33,6 +33,7 @@ local MenuLayout = require(StudKit.Core.MenuLayout)
 local Motion = require(StudKit.Core.Motion)
 local Sound = require(StudKit.Core.Sound)
 local Remotes = require(Shared.Core.Remotes)
+local RewardMath = require(Shared.Core.RewardMath)
 local Game = require(Shared.Config.Game)
 local PlaytimeMath = require(Shared.Features.playtime.PlaytimeMath)
 
@@ -105,7 +106,7 @@ local function GiftCard(props: any)
 	local labelSize = math.max(floorText, math.clamp(math.floor(unit * 0.2), 24, 44))
 	local rewardSize = math.max(floorText, math.clamp(math.floor(unit * 0.13), 18, 32))
 	local footH = math.max(rewardSize + 12, math.floor(size.Y * 0.24))
-	local lines = gift.Short or {}
+	local lines = RewardMath.lines(rewards) -- (here: the player's language)
 	local grey = Color3.fromRGB(120, 120, 120)
 	-- the art fills the band between the label and the reward lines (none when it would be tiny)
 	local labelBottom = 6 + labelSize + 6
@@ -200,7 +201,7 @@ local function GiftCard(props: any)
 				})
 				else nil,
 			Label = e(StrokedText, {
-				Text = gift.Label or PlaytimeMath.label(gift.Index),
+				Text = PlaytimeMath.label(gift.Index),
 				TextSize = labelSize,
 				style = if claimed then "grey" else "white",
 				fit = true,

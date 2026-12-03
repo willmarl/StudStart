@@ -20,6 +20,7 @@ players get them; any reward can grant one too (reward kind `pet`).
   attribute `PetsOut` (equipped kinds, for the followers); counter `PetsGot`; analytics `PetDelete`.
 - **Make it yours:** the marked lines in `shared/PetConfig` (the pets, their looks and boosts).
   Pet ids are saved: never rename one in a live game.
+- **Text:** `shared/Text.luau` (5 keyed sentences: the reward line, the boost, the storage refusal, the slots-full reason, the delete confirm; pet and currency names are parameters).
 - **Prove it:** `lune run check-one pets`; in Studio, Play and paste `smoke.luau` into
   execute_luau (Server): expect `PASS`; then Dev "Pets: one of each", open Pets, Equip Best,
   and watch three pets follow you.

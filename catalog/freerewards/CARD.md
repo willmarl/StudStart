@@ -31,6 +31,7 @@ chest; the station from DinoDig's.
   so a join this session counts) and grants in one save update, once per account.
 - **TODO(agent):** the group id and the reward (FreeRewardsConfig); the chest's colours if blue
   and gold don't fit the game (FreeStation).
+- **Text:** `shared/Text.luau` (1 keyed sentence, `docs/localization.md`): "Join {group} on Roblox" (the group's name stays English).
 - **Prove it:** `lune run check-one freerewards` (the rules; no HUD entry; the station builds
   under 45 parts, inside its footprint with its plate, no coplanar faces, claimed look and back;
   the plate's attribute flips and the window's open / close edge). In Studio, Play and paste

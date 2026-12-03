@@ -13,11 +13,14 @@
 
 	Remotes:
 	  GetQuests () -> { Ok, Daily = { entry }, Weekly = { entry }, DailyEnds, WeeklyEnds,
-	                   Bonus = { Rewards, Lines, Paid, Claimed, Count } }
+	                   Bonus = { Rewards, Paid, Claimed, Count } }
 	                   entry = { Index, Kind, Icon, Text, Value, Target, Label, Done, Claimed,
-	                   Rewards, Lines }; *Ends = os.time() when it resets (rate-limited)
+	                   Rewards }; *Ends = os.time() when it resets (rate-limited). Data: the
+	                   window makes the words in its player's language (Text / Label are the
+	                   English fallback; reward lists, not lines)
 	  ClaimQuest (period, index) -> { Ok, Reason?, Lines?, Bonus? } validated (QuestMath.claim),
-	                   one claim at a time per player
+	                   one claim at a time per player; Lines / Bonus = the granted lines in the
+	                   player's language (RewardMath.apply with ctx.player)
 	Attribute: QuestsReady (Player) = quests done and not claimed (the HUD badge).
 	Analytics: QuestClaim (Kind, Period), QuestBonus; the currency as source "Quest".
 	Dev: questsFinish (every quest of both sets done now), questsReset (new sets now),
@@ -82,7 +85,6 @@ function QuestService.Start(ctx: any)
 				Done = done,
 				Claimed = quest.Claimed == true,
 				Rewards = rewards,
-				Lines = RewardMath.lines(rewards),
 			}
 		end
 		return out
@@ -103,7 +105,6 @@ function QuestService.Start(ctx: any)
 			WeeklyEnds = QuestMath.endsAt("Weekly", q.Week),
 			Bonus = {
 				Rewards = Config.DailyBonus,
-				Lines = RewardMath.lines(Config.DailyBonus),
 				Paid = q.Bonus == true,
 				Claimed = QuestMath.claimedCount(q.Daily),
 				Count = #q.Daily,

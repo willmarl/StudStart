@@ -23,6 +23,7 @@ round.
 - **TODO(agent):** the rewards (DailyConfig.rewards) and an exclusive first-round day 7
   (`firstDay7`, from an installed feature's reward kind). Create the two products on Roblox and
   put their ids in `Config/ProductIds`.
+- **Text:** `shared/Text.luau` (9 keyed sentences, `docs/localization.md`): the card's "Day 3", the "Round 2" chip, the "N DAYS!" tag, the two countdowns, the receipt popup's title (the window words it: `DailyBought` carries the rewards and days) and the purchase toast (server, `Loc.forPlayer`).
 - **Prove it:** `lune run check-one daily`; in Studio, Play and paste `smoke.luau` into
   execute_luau (Server): expect `PASS`. Look at: the calendar on PC and phone, Claim, the bar's
   TEST buttons, the Collect popup.

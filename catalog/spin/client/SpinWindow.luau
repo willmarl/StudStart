@@ -33,6 +33,8 @@ local Icon = require(StudKit.Primitives.Icon)
 local Provider = require(StudKit.Core.Provider)
 local MenuLayout = require(StudKit.Core.MenuLayout)
 local Remotes = require(Shared.Core.Remotes)
+local Loc = require(Shared.Core.Loc)
+local Format = require(StudKit.Core.Format)
 local StoreMath = require(Shared.Core.StoreMath)
 local SpinMath = require(Shared.Features.spin.SpinMath)
 local SpinConfig = require(Shared.Features.spin.SpinConfig)
@@ -228,7 +230,7 @@ return function(props: any)
 	y += L.legendH + GAP
 	if result then
 		column.Status = e(StrokedText, {
-			Text = `You won: {result}!`,
+			Text = Loc.t("spin.won", { result }),
 			TextSize = textSize,
 			style = "gold",
 			Position = UDim2.fromOffset(colX, y),
@@ -247,7 +249,9 @@ return function(props: any)
 	else
 		column.Status = e(Countdown, {
 			endsAt = now + left,
-			prefix = "Free spin in ",
+			format = function(seconds: number): string
+				return Loc.t("spin.freeIn", { Format.clock(seconds) }) -- (one sentence, not prefix .. time)
+			end,
 			style = "gold",
 			TextSize = textSize,
 			now = serverNow,
@@ -262,7 +266,7 @@ return function(props: any)
 	end
 	y += lineH + GAP
 	column.Spin = e(Button, {
-		text = if ready > 0 then `Spin ({ready})` else "Spin",
+		text = if ready > 0 then Loc.t("spin.button", { tostring(ready) }) else "Spin",
 		variant = "cta",
 		size = "md",
 		fitText = true,
@@ -332,6 +336,6 @@ return function(props: any)
 		headerVariant = "orange",
 		size = "M",
 		onClose = props.onClose,
-		chips = { { icon = "spin", text = `{banked} banked`, style = "gold" } },
+		chips = { { icon = "spin", text = Loc.t("spin.banked", { tostring(banked) }), style = "gold" } },
 	}, column)
 end

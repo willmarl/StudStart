@@ -21,5 +21,6 @@ An AFK area: stand on a spot and it pays {{currency}} every second. DigPower's P
   layout's `arcade` slot and uses `AfkPitMath.inZone`.
 - **Settings:** `origin` ("" = the world layout's `pit` footprint, beside the rows near the spawn; or "x, y, z" to hand-place it), `rate` (default 1).
 - **TODO(agent):** the tiers and the rate from this game's income (`AfkPitConfig`), the look.
+- **Text:** `shared/Text.luau` (2 keyed sentences: the locked-spot toasts; spot names are parameters). The pit's world labels and sign are fixed text, built once from the config.
 - **Prove it:** `lune run check-one afkpit`; in Studio, Play and paste `smoke.luau` into
   execute_luau (Server): expect `PASS`.

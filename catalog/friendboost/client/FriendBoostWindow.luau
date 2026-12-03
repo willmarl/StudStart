@@ -19,6 +19,7 @@ local StrokedText = require(StudKit.Primitives.StrokedText)
 local Provider = require(StudKit.Core.Provider)
 local MenuLayout = require(StudKit.Core.MenuLayout)
 local Game = require(Shared.Config.Game)
+local Loc = require(Shared.Core.Loc)
 local FriendMath = require(Shared.Features.friendboost.FriendMath)
 
 local e = React.createElement
@@ -86,7 +87,7 @@ return function(props: any)
 	}, {
 		Card = e(ItemCard, {
 			name = FriendMath.percent(friends),
-			sub = `{Game.currency.name} bonus`,
+			sub = Loc.t("friendboost.bonus", { currency = Game.currency.name }),
 			image = "friends",
 			rarity = if friends > 0 then "Legendary" else "Common",
 			background = "sunburst",
@@ -96,7 +97,7 @@ return function(props: any)
 			ZIndex = 2,
 		}),
 		Here = e(StrokedText, {
-			Text = if friends == 1 then "1 friend here" else `{friends} friends here`,
+			Text = if friends == 1 then "1 friend here" else Loc.t("friendboost.here", { tostring(friends) }),
 			TextSize = textSize + 6,
 			style = if friends > 0 then "lime" else "white",
 			fit = true,

@@ -16,6 +16,7 @@ local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Game = require(Shared.Config.Game)
 local Format = require(Shared.UI.StudKit.Core.Format)
+local Loc = require(Shared.Core.Loc)
 local RebirthMath = require(Shared.Features.rebirth.RebirthMath)
 
 local RebirthService = {}
@@ -52,7 +53,8 @@ function RebirthService.Start(ctx: any)
 			return {
 				Ok = false,
 				Code = res.why,
-				Reason = if res.why == "max" then "Max rebirths reached!" else `Needs {Format.commas(res.cost)} {Game.currency.name}`,
+				-- (the client shows the reason as is: in the player's language)
+				Reason = if res.why == "max" then "Max rebirths reached!" else Loc.forPlayer(player, "rebirth.needs", { amount = Format.commas(res.cost), currency = Game.currency.name }),
 			}
 		end
 		ctx.Analytics.custom(player, "Rebirth", res.count, { if skip then "Skip - Yes" else "Skip - No" })
@@ -84,7 +86,7 @@ function RebirthService.Start(ctx: any)
 		task.defer(share, player)
 		if ok then
 			ctx.Analytics.custom(player, "SkipRebirth", count)
-			return { `Rebirth {count}! x{RebirthMath.mult(count)} {Game.currency.name}` }
+			return { Loc.forPlayer(player, "rebirth.done", { n = tostring(count), mult = tostring(RebirthMath.mult(count)), currency = Game.currency.name }) }
 		end
 		return { "Max rebirths reached" }
 	end)

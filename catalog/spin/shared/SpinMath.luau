@@ -14,9 +14,12 @@
 	  landed(spin, segment)                          mutates the pity counter after a roll
 	  add(spin, n) -> added                          banks spins (up to maxBanked)
 	  ready(spin, now) -> spins usable right now (the badge, the Spin (n) button)
+	  plusText(n, player?) -> "+1 Spin" | "+3 Spins"   a grant's line (keyed: shared/Text); with a
+	                                       player (the server) in that player's language
 ]]
 
 local Config = require(script.Parent.SpinConfig)
+local Loc = require(script.Parent.Parent.Parent.Core.Loc)
 
 local SpinMath = {}
 
@@ -165,6 +168,14 @@ end
 function SpinMath.ready(spin: any, now: number): number
 	local free, _, banked = SpinMath.status(spin, now)
 	return banked + (if free then 1 else 0)
+end
+
+function SpinMath.plusText(n: number, player: any?): string
+	if n == 1 then
+		return "+1 Spin"
+	end
+	local args = { tostring(n) }
+	return if player then Loc.forPlayer(player, "spin.plus", args) else Loc.t("spin.plus", args)
 end
 
 -- The pack for a product key ({ key, spins, best? }) or nil.

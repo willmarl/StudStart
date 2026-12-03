@@ -17,5 +17,6 @@ when `pets` is installed, every pet. Small and generic: one item shape for every
 - **Make it yours:** the marked lines in `shared/InventoryConfig` (the items; icons are StudKit
   keys or uploaded ids: detailed icons only). Give items with a reward `{ kind = "item", item = id }`
   or `InventoryMath.add(d, id)` inside a `Data.Update`.
+- **Text:** `shared/Text.luau` (3 keyed sentences: the reward line, "Lv N" and "Level N"; item names are parameters). A pet's stat comes from pets' keyed boost.
 - **Prove it:** `lune run check-one inventory`; in Studio, Play, paste `smoke.luau` (Server):
   expect `PASS`; open Items.

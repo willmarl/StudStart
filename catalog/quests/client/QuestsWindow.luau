@@ -11,6 +11,8 @@
 	           once claimed), Claim when done (the whole row is one tap target), Claimed after
 	  line     the reset countdown on real server time ("New quests in 5:12:09")
 	The tabs say how many are ready ("Daily 2"). While open, GetQuests is asked every 5 s.
+	Words: the server sends data (Kind, Target, Value, Rewards); this window makes the sentences
+	in its player's language (shared/Text, Loc.t; QuestMath.text / label, RewardMath.lines).
 	No hotkeys, no emoji, StudKit only.
 ]]
 
@@ -26,6 +28,9 @@ local Provider = require(StudKit.Core.Provider)
 local MenuLayout = require(StudKit.Core.MenuLayout)
 local Remotes = require(Shared.Core.Remotes)
 local Game = require(Shared.Config.Game)
+local Loc = require(Shared.Core.Loc)
+local RewardMath = require(Shared.Core.RewardMath)
+local QuestMath = require(Shared.Features.quests.QuestMath)
 
 local e = React.createElement
 
@@ -34,8 +39,12 @@ local GAP = 14
 local POLL = 5
 
 local TABS = {
-	Daily = { label = "Daily", variant = "green", ends = "DailyEnds", reset = "New quests in " },
-	Weekly = { label = "Weekly", variant = "purple", ends = "WeeklyEnds", reset = "New weekly quests in " },
+	Daily = { label = "Daily", variant = "green", ends = "DailyEnds", reset = function(left: string): string
+		return Loc.t("quests.newIn", { left })
+	end },
+	Weekly = { label = "Weekly", variant = "purple", ends = "WeeklyEnds", reset = function(left: string): string
+		return Loc.t("quests.newWeeklyIn", { left })
+	end },
 }
 
 local function serverNow(): number
@@ -67,10 +76,12 @@ local function art(r: any): string
 	return "gift"
 end
 
--- The reward chips: one per reward, checked once paid.
-local function chips(rewards: any, lines: any, done: boolean): { any }
+-- The reward chips: one per reward, checked once paid (the lines made here, in this player's language).
+local function chips(rewards: any, done: boolean): { any }
 	local out = {}
-	for i, r in (if type(rewards) == "table" then rewards else {}) do
+	local list = if type(rewards) == "table" then rewards else {}
+	local lines = RewardMath.lines(list)
+	for i, r in list do
 		table.insert(out, { icon = art(r), text = (lines or {})[i] or "", done = done })
 	end
 	return out
@@ -80,9 +91,23 @@ end
 local function left(seconds: number): string
 	local s = math.max(0, math.floor(seconds))
 	if s >= 86400 then
-		return `{s // 86400}d {(s % 86400) // 3600}h`
+		return Loc.t("quests.daysHours", { tostring(s // 86400), tostring((s % 86400) // 3600) })
 	end
 	return string.format("%d:%02d:%02d", s // 3600, (s % 3600) // 60, s % 60)
+end
+
+-- A quest's words, made here from Kind / Target / Value; the server's English is the fallback.
+local function questText(q: any): string
+	if type(q.Kind) == "string" and type(q.Target) == "number" then
+		return QuestMath.text(q.Kind, q.Target)
+	end
+	return q.Text or ""
+end
+local function questLabel(q: any): string?
+	if type(q.Kind) == "string" and type(q.Target) == "number" and type(q.Value) == "number" then
+		return QuestMath.label(q.Kind, q.Value, q.Target)
+	end
+	return q.Label
 end
 
 local function readyIn(list: { any }?): number
@@ -167,9 +192,11 @@ return function(props: any)
 		task.spawn(function()
 			local r = ask("ClaimQuest", period, q.Index)
 			if r and r.Ok then
-				props.push({ kind = "success", text = `{q.Text}! {table.concat(r.Lines or {}, ", ")}`, icon = "quests" })
+				-- (r.Lines / r.Bonus: the granted lines, already in this player's language: the server's
+				-- RewardMath.apply with the player)
+				props.push({ kind = "success", text = `{questText(q)}! {table.concat(r.Lines or {}, ", ")}`, icon = "quests" })
 				if r.Bonus then
-					props.push({ kind = "levelUp", text = `All dailies done! {table.concat(r.Bonus, ", ")}`, icon = "gift" })
+					props.push({ kind = "levelUp", text = Loc.t("quests.allDone", { table.concat(r.Bonus, ", ") }), icon = "gift" })
 				end
 			elseif r then
 				props.push({ kind = "error", text = r.Reason or "Try again" })
@@ -212,10 +239,10 @@ return function(props: any)
 			row = {
 				tone = if q.Done and not q.Claimed then "gold" else TABS[tab].variant,
 				icon = q.Icon or "quests",
-				title = q.Text,
-				progress = if q.Claimed then nil else { current = q.Value, max = q.Target, label = q.Label },
+				title = questText(q),
+				progress = if q.Claimed then nil else { current = q.Value, max = q.Target, label = questLabel(q) },
 				status = if q.Claimed then "Done" else nil,
-				chips = chips(q.Rewards, q.Lines, q.Claimed == true),
+				chips = chips(q.Rewards, q.Claimed == true),
 				action = action,
 				selected = q.Done and not q.Claimed,
 				size = Vector2.new(rowW, rowH),
@@ -232,10 +259,10 @@ return function(props: any)
 			row = {
 				tone = "pink",
 				icon = "chest",
-				title = `Finish all {bonus.Count} dailies`,
-				progress = if bonus.Paid then nil else { current = bonus.Claimed or 0, max = bonus.Count, label = `{bonus.Claimed or 0} / {bonus.Count} claimed` },
+				title = Loc.t("quests.finishAll", { tostring(bonus.Count) }),
+				progress = if bonus.Paid then nil else { current = bonus.Claimed or 0, max = bonus.Count, label = Loc.t("quests.claimedOf", { tostring(bonus.Claimed or 0), tostring(bonus.Count) }) },
 				status = if bonus.Paid then "Paid" else nil,
-				chips = chips(bonus.Rewards, bonus.Lines, bonus.Paid == true),
+				chips = chips(bonus.Rewards, bonus.Paid == true),
 				size = Vector2.new(rowW, rowH),
 			},
 		}))
@@ -244,7 +271,7 @@ return function(props: any)
 	local daily, weekly = readyIn(data and data.Daily), readyIn(data and data.Weekly)
 	local spec = TABS[tab]
 	local ends = data and data[spec.ends]
-	local line = if ends then { text = spec.reset .. left(ends - now), style = "gold" } else { text = "Loading quests...", style = "white" }
+	local line = if ends then { text = spec.reset(left(ends - now)), style = "gold" } else { text = "Loading quests...", style = "white" }
 	return e(Window, {
 		title = "Quests",
 		icon = "quests",
@@ -253,8 +280,8 @@ return function(props: any)
 		headerContent = e(Tabs, {
 			placement = "header",
 			items = {
-				{ id = "Daily", label = if daily > 0 then `Daily {daily}` else "Daily", variant = TABS.Daily.variant },
-				{ id = "Weekly", label = if weekly > 0 then `Weekly {weekly}` else "Weekly", variant = TABS.Weekly.variant },
+				{ id = "Daily", label = if daily > 0 then Loc.t("quests.tabDaily", { tostring(daily) }) else "Daily", variant = TABS.Daily.variant },
+				{ id = "Weekly", label = if weekly > 0 then Loc.t("quests.tabWeekly", { tostring(weekly) }) else "Weekly", variant = TABS.Weekly.variant },
 			},
 			selected = tab,
 			onSelect = setTab,

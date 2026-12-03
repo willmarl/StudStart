@@ -15,6 +15,8 @@ local Sunburst = require(StudKit.Primitives.Sunburst)
 local StrokedText = require(StudKit.Primitives.StrokedText)
 local Button = require(StudKit.Components.Button)
 local Badge = require(StudKit.Components.Badge)
+local Game = require(Shared.Config.Game)
+local Loc = require(Shared.Core.Loc)
 local PetConfig = require(Shared.Features.pets.PetConfig)
 local PetMath = require(Shared.Features.pets.PetMath)
 local PetArt = require(Shared.Features.pets.PetArt)
@@ -87,7 +89,7 @@ return function(props: any)
 			ZIndex = 53,
 		}),
 		Line = e(StrokedText, {
-			Text = `{def.rarity}  {PetMath.boostText(def.boost or 0)}`,
+			Text = Loc.t("crates.revealLine", { rarity = def.rarity, pct = PetMath.boostPct(def.boost or 0), currency = Game.currency.name }),
 			TextSize = if sc.touch then 30 else 34,
 			AnchorPoint = Vector2.new(0.5, 0),
 			Position = UDim2.new(0.5, 0, 0.42, math.floor(art / 2) + (if sc.touch then 66 else 78)),

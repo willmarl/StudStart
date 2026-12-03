@@ -20,5 +20,6 @@ game's one currency ({{currency}}).
   `RebirthReady`, `CanRebirthMore`.
 - **TODO(agent):** the ladder from this game's income (pacing) and what else a rebirth resets
   (`RebirthConfig`), and anything else it does (send the player home: `RebirthService`).
+- **Text:** `shared/Text.luau` (4 keyed sentences: the multiplier, the rebirth toast / grant line, the "Rebirth N" titles, the cost refusal; the currency's name is a parameter).
 - **Prove it:** `lune run check-one rebirth`; in Studio, Play and paste `smoke.luau` into
   execute_luau (Server): expect `PASS`. Then open the Rebirth window from the nav.

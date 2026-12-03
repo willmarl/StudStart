@@ -12,8 +12,9 @@
 	"Playtime gift ready!" once (the tick that crosses it).
 
 	Remotes (validated, one claim at a time, rate-limited):
-	  GetPlaytime() -> { Ok, Seconds, Gifts = { { Index, Minutes, Label, State, Rewards, Short,
-	                   UnlocksAt? } }, ResetAt }   (UnlocksAt / ResetAt: GetServerTimeNow scale)
+	  GetPlaytime() -> { Ok, Seconds, Gifts = { { Index, Minutes, State, Rewards, UnlocksAt? } },
+	                   ResetAt }   (UnlocksAt / ResetAt: GetServerTimeNow scale; data only: the
+	                   window words the label and the reward lines in the player's language)
 	  ClaimPlaytime(index) -> { Ok, Reason?, Code?, Index, Lines? }   the SERVER checks the index,
 	                   the day and the saved seconds, and marks + pays in ONE Data.Update
 	Attributes (Player): GiftsReady (the badge's count), GiftsLeft, GiftsDone (true hides the
@@ -115,10 +116,8 @@ function PlaytimeService.Start(ctx: any)
 			list[i] = {
 				Index = i,
 				Minutes = g.minutes,
-				Label = PlaytimeMath.label(i),
 				State = state,
 				Rewards = g.rewards,
-				Short = RewardMath.lines(g.rewards),
 				UnlocksAt = if state == "locked" then serverNow + (g.minutes * 60 - p.Seconds) else nil,
 			}
 		end

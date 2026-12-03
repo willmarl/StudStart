@@ -20,5 +20,6 @@ A one-time R$ 99 bundle of fixed rewards. Ported from HarvestHex's Starter Pack 
   3x worth at the best pack rate) and art. Keep the manifest's price equal to the config's.
 - **Known limit:** the core Shop lists every product, so after buying, the Shop card stays (a tap
   says "Already yours"); the window's Buy says "Owned".
+- **Text:** none: no sentence with a changing part (the reward lines are the core's keyed `RewardMath.lines`; "Nx VALUE" is built from config constants, so it is fixed text; `docs/localization.md`).
 - **Prove it:** `lune run check-one starterpack`; in Studio, Play and paste `smoke.luau` into
   execute_luau (Server): expect `PASS`. Then Dev "Starter: offer now" and look at the pop-up.

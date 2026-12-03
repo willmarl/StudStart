@@ -7,8 +7,8 @@
 	lock: one server writes a save at a time). The claim and its rewards happen in ONE save update.
 
 	  DailyClaim () -> { Ok, Reason?, Day?, Lines?, Next? }      no argument is read
-	  DailyBought (server -> client) { Title, Rows = { { text, kind, icon? } }, Days }: what a
-	      Skip Day / Unlock All receipt paid (the window's Collect popup)
+	  DailyBought (server -> client) { Rewards, Days }: what a Skip Day / Unlock All receipt paid,
+	      as DATA (the window words it in the player's language: its Collect popup)
 	Products (sold only in the calendar): DailySkip (R$ 29) the next day now, once today's free
 	claim is made; DailyUnlockAll (R$ 99) every day left this round now. Store.onCheck refuses a
 	prompt that wouldn't pay ("Claim today's reward first!"); a receipt always pays (DailyMath.grant).
@@ -20,6 +20,7 @@
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local RewardMath = require(Shared.Core.RewardMath)
+local Loc = require(Shared.Core.Loc)
 local Game = require(Shared.Config.Game)
 local DailyMath = require(Shared.Features.daily.DailyMath)
 
@@ -98,16 +99,17 @@ function DailyService.Start(ctx: any)
 					return rng:NextNumber()
 				end,
 			})
-			local rows = {}
-			for _, r in g.rewards do
-				table.insert(rows, { text = RewardMath.text(r), kind = r.kind, icon = r.icon })
-			end
 			task.defer(function()
-				ctx.Remotes.Event("DailyBought"):FireClient(player, { Title = g.title, Rows = rows, Days = g.days })
+				ctx.Remotes.Event("DailyBought"):FireClient(player, { Rewards = g.rewards, Days = g.days })
 				ctx.Analytics.custom(player, key, 1, { `Days - {g.paid}`, if g.free then "Free - Yes" else "Free - No" })
 				mark(player)
 			end)
-			return { `{item.name}: {g.title}` }
+			-- (the purchase toast: the server shows it as is, so that player's language)
+			local first = tostring(g.days[1] or "?")
+			if #g.days > 1 then
+				return { Loc.forPlayer(player, "daily.boughtDays", { item = item.name, first = first, last = tostring(g.days[#g.days]) }) }
+			end
+			return { Loc.forPlayer(player, "daily.boughtDay", { item = item.name, day = first }) }
 		end)
 	end
 

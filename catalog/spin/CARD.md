@@ -20,6 +20,7 @@ a MEGA PRIZE with pity. Ported from HarvestHex (DigPower's wheel).
   item (daily's bought days use `paidAs`).
 - **TODO(agent):** the prizes (SpinConfig.segments: amounts that matter in this game). Create the
   three packs on Roblox and put their ids in `Config/ProductIds`.
+- **Text:** `shared/Text.luau` (5 keyed sentences, `docs/localization.md`): Spin (n), the "n banked" chip, "+3 Spins" (`SpinMath.plusText`; the server's grant lines in the player's language), "You won: ...!" and the free-spin countdown.
 - **Prove it:** `lune run check-one spin`; in Studio, Play and paste `smoke.luau` into
   execute_luau (Server): expect `PASS`. Look at: the wheel on PC and phone (labels drop to art + %
   on a phone), a spin's ease-out and toast, the packs row with TEST tags.

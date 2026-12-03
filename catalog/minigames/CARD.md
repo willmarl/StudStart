@@ -26,6 +26,7 @@ Gem Catch, played in a window while your character stands in the pit. Needs `afk
   `MinigameCap`, `MinigameResetAt`; the AFK Pit's `arcade` slot.
 - **TODO(agent):** the tiers' Amount from this game's income (`MinigameConfig`); the scenes'
   theme (`client/Art`: a blocky quarry) and the drone's image; a mini-games icon for the window.
+- **Text:** `shared/Text.luau` (9 keyed sentences, `docs/localization.md`): "Best: 290", the game-over reward line's variants, the rewarded-runs tooltip. FinishMinigame sends the reward list; the window words it (`RewardMath.lines`).
 - **Prove it:** `lune run check-one minigames`; in Studio, Play and paste `smoke.luau` into
   execute_luau (Server): expect `PASS`; then from the Client context
   `game.Players.LocalPlayer.PlayerGui.MinigamesApi:Invoke("play", "SpikeDash")` and play one.
