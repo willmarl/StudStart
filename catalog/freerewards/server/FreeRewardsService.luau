@@ -10,8 +10,15 @@
 	isMember: Studio's simulation first (dev "group"); groupId 0 = nobody; else
 	Player:IsInGroupAsync (pcall), and if that says no GroupService:GetGroupsAsync (not cached,
 	so a join made this session counts). A failed lookup is "not a member".
-	Attributes: FreeRewardsOpen (true until claimed: the HUD's "!"), FreeRewardsClaimed (hides the
-	HUD entry), GroupSim (Studio: the simulated membership, for the window).
+	The station (it replaced the old top-right HUD button: a place in the world players walk to):
+	builds Shared FreeStation into workspace.FreeRewards (the chest, the plate, its label and badge)
+	in the feature's world footprint, and watches the plate on the server (a light poll, POLL
+	seconds): a character's root over it sets the player attribute FreeRewardsOnPad
+	(FreeStation.PAD_ATTR) true, off it false (FreeStation.sync); client/FreeRewardsClient opens the
+	window on the step on. On the server so the smoke test can walk onto it.
+	Attributes: FreeRewardsOpen (true until claimed), FreeRewardsClaimed (each client dims its own
+	view of the station), FreeRewardsOnPad, GroupSim (Studio: the simulated membership, for the
+	window).
 	Analytics: FreeRewardsClaim, the currency as the "FreeRewards" source. Dev: group, freeRewardsReset.
 	Web analogy: a POST /claim that re-checks the user's org membership with the identity
 	provider before it writes, inside one DB transaction.
@@ -25,13 +32,29 @@ local RewardMath = require(Shared.Core.RewardMath)
 local Game = require(Shared.Config.Game)
 local Config = require(Shared.Features.freerewards.FreeRewardsConfig)
 local FreeRewardsMath = require(Shared.Features.freerewards.FreeRewardsMath)
+local FreeStation = require(Shared.Features.freerewards.FreeStation)
 
 local FreeRewardsService = {}
 
 local STUDIO = RunService:IsStudio()
 local CODES = { Claimed = "claimed", ["Coming soon"] = "soon", ["Join the group first"] = "join" }
+local POLL = 0.2 -- seconds between two looks at who stands on the plate
+
+-- Sets FreeRewardsOnPad on every player whose character stands on the plate (and clears it).
+local function watchPlate()
+	while true do
+		task.wait(POLL)
+		for _, player in Players:GetPlayers() do
+			local char = player.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+			FreeStation.sync(player, if root then root.Position else nil)
+		end
+	end
+end
 
 function FreeRewardsService.Start(ctx: any)
+	FreeStation.build().Parent = workspace
+	task.spawn(watchPlate)
 	local sim: { [Player]: boolean? } = {}
 	local busy: { [Player]: boolean } = {}
 	local lastCall: { [Player]: number } = {}

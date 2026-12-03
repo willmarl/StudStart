@@ -165,7 +165,9 @@ margin and the walkway. `lune run generate` places every footprint (tools/lib/Ge
 - Hand-placing: `studstart.json` `world.<feature>.<footprint> = { x, z }` (then it's an obstacle for
   the rest). A feature may also keep its own position setting (afkpit's `origin`).
 - The core check fails on two footprints closer than the margin, or one off the baseplate; a
-  feature's check should prove its parts stay inside its footprint (crates does).
+  feature's check should prove its parts stay inside its footprint (crates does) and that no two
+  flat faces share a plane (z-fighting: `Shared.Core.Coplanar.scan(folder, { floorY })`, pure,
+  in Lune and in a smoke script; freerewards does).
 
 ## Smoke scripts
 `smoke.luau` is pasted into Studio's `execute_luau` (Server) while Playing with one player; it
