@@ -8,6 +8,10 @@
 	  product-id   items still at id 0 (warn; fail with --launch)
 	  off-sale     Config/Store.onSale still false (warn; fail with --launch)
 	  todo         `TODO(agent)` markers left (warn; fail with --launch)
+	  conflict, control-char, private-address
+	               merge conflict markers, stray control bytes, private IPs and .local host
+	               names in the tracked files (tools/lib/Hygiene)
+	  places       every place mounts the shared code the first place mounts (tools/lib/Places)
 	Run from the game folder (paths relative to it).
 ]]
 
@@ -15,6 +19,8 @@ local fs = require("@lune/fs")
 local Loader = require("./Loader")
 local Gen = require("./Gen")
 local Checks = require("./Checks")
+local Hygiene = require("./Hygiene")
+local Places = require("./Places")
 
 local Doctor = {}
 
@@ -103,6 +109,10 @@ function Doctor.run(opts: any?): { any }
 	else
 		add("fail", "prices", "StoreMath", tostring(StoreMath))
 	end
+
+	Hygiene.run(add)
+	local okMs, manifests = pcall(Gen.manifests, ".")
+	Places.run(add, if okMs then manifests else {})
 	return found
 end
 

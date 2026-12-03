@@ -8,7 +8,8 @@ Made with StudStart. Read this, then `docs/GAME.md` (the pitch and loop) and `do
 rokit install && wally install          # tools + React-lua (once)
 lune run check                          # every check: "check: N passed, M failed"
 lune run check-one core <feature>       # a faster loop on one area
-lune run doctor                         # the hard rules (emoji, flat images, prices, ids, on-sale, TODOs)
+lune run doctor                         # the hard rules (emoji, flat images, prices, ids, on-sale, TODOs,
+                                        # conflict markers, control bytes, private IPs, places parity)
 lune run generate                       # after editing any feature.luau or project.base.json
 lune run add <id>                       # copies a feature in from StudStart (studstart.json `studstart`)
 lune run remove <id>

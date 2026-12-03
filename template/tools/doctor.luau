@@ -2,7 +2,8 @@
 --[[
 	The hard rules, checked (tools/lib/Doctor): no emoji, no flat images, prices end in 9,
 	generated files fresh; warnings for products still at id 0, the store still off sale
-	(Config/Store.onSale) and TODO(agent) markers.
+	(Config/Store.onSale) and TODO(agent) markers; the repo's hygiene (no conflict markers, control
+	bytes or private addresses in tracked files) and, with several places, places parity.
 		lune run doctor            (warnings don't fail)
 		lune run doctor --launch   (before publishing: warnings fail too)
 	First line: "doctor: OK" or "doctor: N problems", then each finding with its fix.
