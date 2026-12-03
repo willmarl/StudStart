@@ -60,6 +60,9 @@ for id, m in cat do
 	if m.smoke then
 		check(`{id}: smoke script {m.smoke}.luau`, fs.isFile(`catalog/{id}/{m.smoke}.luau`))
 	end
+	for _, t in m.tools or {} do
+		check(`{id}: tool {t} (catalog/{id}/{t})`, type(t) == "string" and string.match(t, "^tools/.+%.luau$") ~= nil and fs.isFile(`catalog/{id}/{t}`))
+	end
 end
 table.sort(ids)
 

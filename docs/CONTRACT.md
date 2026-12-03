@@ -14,6 +14,8 @@ shared/  server/  client/     code (each optional); mapped by the generated proj
                     StarterPlayerScripts.Client.Features.<id>
 checks/<name>.luau  Lune checks (the game's `lune run check` runs every file here)
 smoke.luau          a Studio smoke script (not synced into the place)
+tools/<path>.luau   a tool for the game's tools/ (listed in the manifest `tools`; `add` copies it
+                    there, `remove` deletes it; trailer: tools/trailer/assemble.luau)
 shots/              reference screenshots (catalog only; `add` doesn't copy them)
 ```
 Requiring inside a feature: `local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")`,
@@ -44,6 +46,7 @@ return {
   checks = { "checks/quests" },
   smoke = "smoke",
   world = { { id = "stations", w = 108, d = 48, zone = "front", order = 10 } },   -- world footprints
+  tools = { "tools/trailer/assemble.luau" },   -- copied from the feature folder to the game's tools/
 }
 ```
 Paths are `side/Module` (no extension). `lune run generate` validates every path and fails on a
@@ -184,6 +187,18 @@ The generated project maps every installed feature's `smoke.luau` to `ServerStor
 a summary line, then one PASS / FAIL / ERROR line per feature in start order. One feature:
 `return require(game.ServerStorage.Smoke.<id>:Clone())`. (Clone: a ModuleScript runs once per
 instance.) They're inert on a live server: nothing requires them.
+
+## The trailer flag
+`Shared.Core.Trailer` (core) is the ONE "trailer active" flag. The catalog feature `trailer` sets
+it on the player it films (attribute `TrailerShot`, plus `TrailerMode` between shots); without
+that feature it is always false.
+- `Trailer.active(player?)`: a shot is running. **Every timed pop-up a feature draws itself (an
+  offer, an invite card, a banner, an auto-opened window) checks it and stays quiet.** The core
+  App already drops toasts and "+N" pops and opens only the shot's own windows (`App.hold`), so
+  anything that goes through `ctx.App` / `ctx.Notify` is covered.
+- `Trailer.musicHeld(player?)`: a shot or trailer mode: the core Sounds plays no music (SFX stay).
+- `Trailer.pinnedSeed()`: Studio only, the world seed an agent pinned (Workspace
+  `TrailerWorldSeed`): a procedural world reads it at Start so every take frames the same world.
 
 ## Markers
 `-- TODO(agent): <what to decide>` marks what a game must make its own (quest kinds, reward

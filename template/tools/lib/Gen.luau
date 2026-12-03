@@ -147,6 +147,14 @@ function Gen.entry(gameDir: string, m: any): (any, { string })
 			table.insert(problems, `{m.id}: a product needs key, name and price`)
 		end
 	end
+	-- the tools a feature brought into the game's tools/ (`add` copies them; manifest `tools`)
+	for _, t in m.tools or {} do
+		if type(t) ~= "string" or not string.match(t, "^tools/.+%.luau$") then
+			table.insert(problems, `{m.id}: tool "{tostring(t)}" must be "tools/<path>.luau"`)
+		elseif not fs.isFile(`{gameDir}/{t}`) then
+			table.insert(problems, `{m.id}: {t} is missing (lune run add {m.id} --force, from StudStart)`)
+		end
+	end
 	return e, problems
 end
 
