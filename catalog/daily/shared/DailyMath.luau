@@ -22,8 +22,9 @@
 	      never rolls anything random)
 	  merge(bundles) -> one list: the same kind (and boost / key) adds up
 	  grant(daily, key, now) -> { rewards (merged, paid), days, title }   a receipt, in one go
-	  bar(d, now, items, studio) -> { skip, unlock, ready, roundDone, offer }   the window's bar;
-	      items = { [key] = StoreMath item } (its id: 0 = SOON live)
+	  bar(d, now, items, studio, onSale) -> { skip, unlock, ready, roundDone, offer }   the window's
+	      bar; items = { [key] = StoreMath item }, onSale = StoreMath.onSale(). StoreMath.live's rule:
+	      only a real id with the store on sale sells live; else SOON live, TEST in Studio
 ]]
 
 local Config = require(script.Parent.DailyConfig)
@@ -266,13 +267,14 @@ function DailyMath.grant(daily: any, key: string, now: number): any
 	return { rewards = DailyMath.merge(bundles), days = days, title = title, paid = paid, free = free }
 end
 
-function DailyMath.bar(d: any, now: number, items: { [string]: any }, studio: boolean?): any
+function DailyMath.bar(d: any, now: number, items: { [string]: any }, studio: boolean?, onSale: boolean?): any
 	local daily = d and d.Daily
 	local o = DailyMath.offer(daily, now)
 	local function button(key: string, name: string, price: number): any
 		local item = items[key]
 		local ok, why = DailyMath.canBuy(daily, key, now)
-		local soon = item == nil or (item.id == 0 and studio ~= true)
+		local live = item ~= nil and item.id ~= 0 and onSale == true -- (StoreMath.live; this module stays pure)
+		local soon = item == nil or (not live and studio ~= true)
 		if ok and soon then
 			ok, why = false, "soon"
 		end
@@ -286,7 +288,7 @@ function DailyMath.bar(d: any, now: number, items: { [string]: any }, studio: bo
 			why = why,
 			reason = if ok then nil else (DailyMath.reasons[why or "unknown"] or DailyMath.reasons.unknown),
 			soon = soon,
-			test = studio == true and item ~= nil and item.id == 0,
+			test = studio == true and item ~= nil and not live,
 		}
 	end
 	local skip = button("DailySkip", "Skip Day", 29)

@@ -6,6 +6,7 @@
 	  prices       every Robux item ends in 9 (from R$ 19), named, packs cheaper per unit as they grow
 	  generated    the Registry / project file match the manifests (else: lune run generate)
 	  product-id   items still at id 0 (warn; fail with --launch)
+	  off-sale     Config/Store.onSale still false (warn; fail with --launch)
 	  todo         `TODO(agent)` markers left (warn; fail with --launch)
 	Run from the game folder (paths relative to it).
 ]]
@@ -95,6 +96,9 @@ function Doctor.run(opts: any?): { any }
 			if item.id == 0 then
 				add(if o.launch then "fail" else "warn", "product-id", `{item.kind} {item.key} (R$ {item.price})`, "create it on Roblox, then its id in Config/ProductIds")
 			end
+		end
+		if StoreMath.onSale and not StoreMath.onSale() then
+			add(if o.launch then "fail" else "warn", "off-sale", "Config/Store.onSale = false: every item SOON live", "at launch: PATCH isForSale=true, then onSale = true and tools/checks/onsale's LAUNCHED")
 		end
 	else
 		add("fail", "prices", "StoreMath", tostring(StoreMath))

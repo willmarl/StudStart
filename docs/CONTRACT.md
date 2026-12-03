@@ -132,7 +132,10 @@ LocalPlayer attribute is `true` (the server sets it: a Starter Pack once bought,
 expired). The server's `onCheck` still refuses the purchase; hiding is only the display.
 Declare them in the manifest with `productId = 0` (or `passId`); their real ids go in the game's
 `src/shared/Config/ProductIds.luau` (never in the feature copy). Prices end in 9 (R$ 9 allowed,
-else from 19). Id 0: SOON live, a free test purchase in Studio. Grant with `Store.onGrant`.
+else from 19). Until it can sell (`StoreMath.live`: a real id AND `Config/Store.onSale`, false
+until launch): SOON live, a free test purchase in Studio. A window that shows a buy button asks
+`StoreMath.soon(item, studio)` / `StoreMath.test(item, studio)`, never `id == 0` itself (a pure
+module takes `StoreMath.onSale()` as a parameter, like `DailyMath.bar`). Grant with `Store.onGrant`.
 
 ## Counters
 Lifetime totals in `d.Counters` (any string key). Write with `Counters.add` (or inside a

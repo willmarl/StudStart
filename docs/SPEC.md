@@ -31,7 +31,10 @@ The UI is StudKit (the `StudKit` repo next to StudStart): copied in with StudKit
 - Prices end in 9 (from R$ 19), a cheap first buy; no paid random items (eggs/crates are soft
   currency only; Robux never rolls anything random).
 - Content rating Minimal/Mild: no casino words.
-- Products with id 0 show "SOON" on a live server and are free test purchases in Studio.
+- Products a live server can't sell yet show "SOON" there and are free test purchases in Studio:
+  id 0, or a real id while `Config/Store.onSale` is false (items are created off sale; the switch
+  flips at launch, the vault's Launch Checklist). Windows ask `StoreMath.soon` / `.test`, never
+  the id alone.
 - Comments explain why, in plain words, with a web-dev analogy where it helps.
 - No personal machine or environment details anywhere (no host names, no offload notes).
 

@@ -8,7 +8,8 @@
 	         the price: StarterMath.times)
 	  right  what's inside, one row each (the reward's icon and line), and "Worth separately" =
 	         the currency lines at the Shop's best pack rate (StarterMath.worth), when there is one
-	  footer "Not now" and Buy (premium, R$ price; TEST in Studio while the id is 0, SOON live)
+	  footer "Not now" and Buy (premium, R$ price; while a live server can't sell it, StoreMath.live:
+	         id 0 or the store off sale, TEST in Studio and SOON live)
 	Bought already: Buy says "Owned" and stays off. No hotkeys, no emoji; text never under
 	MenuLayout.minText on a phone.
 ]]
@@ -54,9 +55,9 @@ return function(props: any)
 	local save = props.save
 	local bought = save and save.Starter and save.Starter.Bought == true
 	local item = StoreMath.get(Config.key)
-	local id = if item then item.id else 0
 	local studio = RunService:IsStudio()
-	local isSoon = id == 0 and not studio
+	local isSoon = StoreMath.soon(item, studio)
+	local isTest = StoreMath.test(item, studio)
 	local floorText = if sc.touch then MenuLayout.minText(sc.scale) else 0
 	local ts = math.max(28, floorText)
 	local worth = StarterMath.worth()
@@ -69,7 +70,7 @@ return function(props: any)
 			text = if bought then "Owned" else "Buy",
 			variant = "premium",
 			price = if bought then nil else { amount = Config.price, currency = "robux" },
-			tag = if bought then nil elseif isSoon then { text = "SOON", style = "hype", rotation = 12 } elseif id == 0 then { text = "TEST", style = "best", rotation = 12 } else nil,
+			tag = if bought then nil elseif isSoon then { text = "SOON", style = "hype", rotation = 12 } elseif isTest then { text = "TEST", style = "best", rotation = 12 } else nil,
 			disabled = busy or isSoon or bought,
 			onDisabledActivated = function()
 				props.push({ kind = "info", text = if bought then "Already yours" elseif isSoon then "Coming soon" else "One moment" })

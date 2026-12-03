@@ -118,6 +118,9 @@ return function(ctx)
 		end
 	end
 	check(T .. "packs: products, shop = false, prices end in 9, cheaper per spin", ladderOk and #prices == #SpinConfig.packs)
+	-- SOON / TEST come from StoreMath (an id AND the store on sale: Config/Store.onSale), never the id alone
+	local win = ctx.fs.readFile(ctx.dir .. "/client/SpinWindow.luau")
+	check(T .. "packs: the window asks StoreMath.soon / .test", string.find(win, "StoreMath.soon(item, studio)", 1, true) ~= nil and string.find(win, "StoreMath.test(item, studio)", 1, true) ~= nil)
 
 	-- the layout: the "M" window's real main region on each device (StudKit Scale + MenuLayout)
 	local Vector2 = require("@lune/roblox").Vector2

@@ -111,7 +111,7 @@ return function(props: any)
 	local now = serverNow()
 	local studio = RunService:IsStudio()
 	local view = DailyMath.view(save.Daily, now)
-	local bar = DailyMath.bar(save, now, { DailySkip = StoreMath.get("DailySkip"), DailyUnlockAll = StoreMath.get("DailyUnlockAll") }, studio)
+	local bar = DailyMath.bar(save, now, { DailySkip = StoreMath.get("DailySkip"), DailyUnlockAll = StoreMath.get("DailyUnlockAll") }, studio, StoreMath.onSale())
 
 	local size = MenuLayout.windowRect(theme.layout, DailyLayout.SIZE, sc).size
 	local main = MenuLayout.windowRegions(size, theme.preset.window, {}).main

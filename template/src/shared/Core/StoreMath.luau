@@ -7,6 +7,14 @@
 	           feature? (who sells it), amount? (packs), boost? (passes),
 	           shop? (false = not listed in the Shop window: sold only in its feature's window),
            shopHideAttr? (a LocalPlayer attribute: true hides the card, e.g. a bought Starter Pack) }
+
+	  StoreMath.items() / .get(key) / .byId(kind, id)
+	  StoreMath.onSale() -> boolean            Config/Store's on-sale switch (false until launch)
+	  StoreMath.live(item) -> boolean          a live server may prompt it: a real id AND on sale
+	  StoreMath.soon(item, studio) -> boolean  "SOON": a live server that can't sell it yet
+	  StoreMath.test(item, studio) -> boolean  "TEST": Studio's free test purchase of such an item
+	Every window and the server ask these; none decides SOON or TEST from the id alone
+	(tools/checks/onsale).
 ]]
 
 local Store = require(script.Parent.Parent.Config.Store)
@@ -105,9 +113,25 @@ function StoreMath.byId(kind: string, id: number): any?
 	return nil
 end
 
--- A live server can't sell an item with no Roblox id yet ("SOON"); Studio buys it free.
+-- Config/Store's on-sale switch: false until launch (every item SOON live, even with a real id).
+function StoreMath.onSale(): boolean
+	return Store.onSale == true
+end
+
+-- May a live server prompt this item? Only with a Roblox id AND the store on sale (items are
+-- created off sale: before launch a prompt would fail).
+function StoreMath.live(item: any): boolean
+	return item ~= nil and item.id ~= 0 and StoreMath.onSale()
+end
+
+-- A live server can't sell it yet ("SOON"); Studio buys it free instead (StoreMath.test).
 function StoreMath.soon(item: any, studio: boolean): boolean
-	return item.id == 0 and not studio
+	return not studio and not StoreMath.live(item)
+end
+
+-- Studio's free test purchase ("TEST"): an item a live server couldn't sell yet.
+function StoreMath.test(item: any, studio: boolean): boolean
+	return studio == true and item ~= nil and not StoreMath.live(item)
 end
 
 -- The cheapest pack that covers `short` currency (the top-up a darkened buy button offers),

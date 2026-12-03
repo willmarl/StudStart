@@ -13,7 +13,8 @@
 	         spin ready!", the Spin (n) button (the free one plus your banked spins), and the packs
 	         (1 / 3 / 10 Spins, cheaper per spin as they grow; the last BEST VALUE) shown only
 	         where Roblox's policy allows paid random items (the PaidRandomOk attribute; the server
-	         checks again). SOON live while a pack has no Roblox id; TEST in Studio.
+	         checks again). SOON live while a pack can't sell (no Roblox id, or the store
+	         off sale: StoreMath.live); TEST in Studio.
 	No hotkeys.
 ]]
 
@@ -60,7 +61,7 @@ local function packRows(): { any }
 				price = item.price,
 				spins = p.spins,
 				soon = StoreMath.soon(item, studio),
-				test = studio and item.id == 0,
+				test = StoreMath.test(item, studio),
 				best = p.best == true,
 			})
 		end

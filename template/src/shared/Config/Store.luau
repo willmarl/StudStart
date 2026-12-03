@@ -2,6 +2,8 @@
 	The core's Robux items. Features add their own products in their manifest (`products`), so
 	this file is only the game-wide ones. Every id is 0 until the item is created on Roblox
 	(Open Cloud); with id 0 a live server shows "SOON" and Studio buys it free (a test purchase).
+	Items are created OFF SALE, so a real id alone sells nothing: `Store.onSale` below keeps every
+	item SOON on live servers (and a free TEST in Studio) until launch.
 	Feature product ids go in Config/ProductIds (game-owned), never in a feature's copy.
 
 	Price rules (doctor checks them): every price ends in 9, from R$ 19; the cheapest pack is the
@@ -9,6 +11,14 @@
 ]]
 
 local Store = {}
+
+-- The one on-sale switch (the vault's Launch Checklist): false until launch. While false, a live
+-- server sells NOTHING, real id or not: every item is SOON (its Roblox item is off sale, so a
+-- prompt would fail), and Studio buys it free as a TEST. Like a feature flag that keeps checkout
+-- closed while the products already exist. Launch (the owner's yes) PATCHes every pass and
+-- product isForSale=true, sets this true, flips tools/checks/onsale's LAUNCHED, runs the checks,
+-- rebuilds and republishes.
+Store.onSale = false
 
 -- Game passes: key -> { name, price, passId, icon, desc, boost? = { kind, x } (Core/Boosts) }
 Store.passes = {

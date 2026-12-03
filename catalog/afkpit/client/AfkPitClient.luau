@@ -4,8 +4,8 @@
 	    WorldText that rises and fades, at most a few at once (DigPower's Pit kept its "+N" pops
 	    in a small zone so AFK training reads as progress)
 	  - a Robux spot's "Unlock" prompt (a ProximityPrompt the server puts on the pad) prompts its
-	    game pass through the core store (StorePrompt: SOON on a live server until it has an id,
-	    a free test purchase in Studio)
+	    game pass through the core store (StorePrompt: SOON on a live server until it can sell,
+	    StoreMath.live = an id and the store on sale; a free test purchase in Studio)
 ]]
 
 local Players = game:GetService("Players")

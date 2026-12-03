@@ -124,7 +124,7 @@ return function(ctx)
 	for _, item in StoreMath.items() do
 		check(C .. `store: one item per key ({item.key})`, not keys[item.key])
 		keys[item.key] = true
-		check(C .. `store: {item.key} SOON live at id 0, free in Studio`, StoreMath.soon(item, false) == (item.id == 0) and not StoreMath.soon(item, true))
+		check(C .. `store: {item.key} SOON live unless StoreMath.live (an id, on sale), free in Studio`, StoreMath.soon(item, false) == not StoreMath.live(item) and not StoreMath.soon(item, true))
 	end
 	local top = StoreMath.topUp(1, Save.template(frags))
 	check(C .. "top-up: the cheapest pack covers a small shortfall", top ~= nil and top.price == 29, top and top.price)

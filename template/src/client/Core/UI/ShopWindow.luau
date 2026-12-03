@@ -1,8 +1,9 @@
 --[[
 	The Shop: every Robux item (Shared/Core/StoreMath: the core's passes and currency packs, then
 	each feature's products), one StudKit shop card each. A card is the buy button; a pass you own
-	says "Owned"; an item with no Roblox id yet says SOON on a live server (in Studio it's a free
-	test purchase). Opened by the nav's Shop and the currency counter's "+" (arg "packs").
+	says "Owned"; an item a live server can't sell yet (no Roblox id, or the store off sale:
+	StoreMath.soon) says SOON there (in Studio it's a free test purchase). Opened by the nav's Shop
+	and the currency counter's "+" (arg "packs").
 ]]
 
 local Players = game:GetService("Players")

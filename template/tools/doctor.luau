@@ -1,7 +1,8 @@
 --!nocheck
 --[[
 	The hard rules, checked (tools/lib/Doctor): no emoji, no flat images, prices end in 9,
-	generated files fresh; warnings for products still at id 0 and TODO(agent) markers.
+	generated files fresh; warnings for products still at id 0, the store still off sale
+	(Config/Store.onSale) and TODO(agent) markers.
 		lune run doctor            (warnings don't fail)
 		lune run doctor --launch   (before publishing: warnings fail too)
 	First line: "doctor: OK" or "doctor: N problems", then each finding with its fix.

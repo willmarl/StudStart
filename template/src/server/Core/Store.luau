@@ -9,7 +9,8 @@
 	  Store.onCheck(key, fn(player, d, item) -> (ok, reason?))  may refuse BEFORE the prompt
 	      (e.g. "Claim today's reward first"); the server checks again on grant only via onGrant.
 
-	Rules: an item with id 0 is "SOON" on a live server and a FREE test purchase in Studio.
+	Rules: an item a live server can't sell yet (id 0, or Config/Store `onSale` false: items are
+	created off sale; StoreMath.live) is "SOON" on a live server and a FREE test purchase in Studio.
 	ProcessReceipt is idempotent per PurchaseId (d.Purchases). Passes: owned = d.Passes[key],
 	set on purchase and re-checked on join (UserOwnsGamePassAsync).
 	Web analogy: ProcessReceipt is the payment provider's webhook; d.Purchases its idempotency keys.
@@ -123,11 +124,11 @@ local function prompt(player: Player, key: unknown): any
 			return { Ok = false, Reason = reason or "Not right now" }
 		end
 	end
-	if item.id == 0 then
+	if not StoreMath.live(item) then
 		if not STUDIO then
 			return { Ok = false, Reason = "Coming soon!" }
 		end
-		print(`[Store] Studio test purchase (id 0, free): {item.key} for {player.Name}`)
+		print(`[Store] Studio test purchase (free; id {item.id}, on sale {StoreMath.onSale()}): {item.key} for {player.Name}`)
 		local ok = Store.grant(player, item, `studio-{player.UserId}-{os.clock()}`, 0)
 		return { Ok = ok, Simulated = true }
 	end

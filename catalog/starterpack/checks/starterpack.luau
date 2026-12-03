@@ -20,6 +20,9 @@ return function(ctx)
 	check(S .. "the product is in the store list", item ~= nil and item.kind == "product")
 	check(S .. "the manifest price matches the config", item ~= nil and item.price == C.price)
 	check(S .. "the price ends in 9", C.price % 10 == 9 and C.price >= 19)
+	-- SOON / TEST come from StoreMath (an id AND the store on sale: Config/Store.onSale), never the id alone
+	local win = ctx.fs.readFile(ctx.dir .. "/client/StarterWindow.luau")
+	check(S .. "the window asks StoreMath.soon / .test", string.find(win, "StoreMath.soon(item, studio)", 1, true) ~= nil and string.find(win, "StoreMath.test(item, studio)", 1, true) ~= nil)
 
 	-- the contents: fixed, known kinds, never random (no paid random items)
 	RewardMath.load(shared.Features)

@@ -104,6 +104,31 @@ return function(ctx)
 	check(T .. "bar: id 0 on a live server is SOON (off)", live.skip.soon and not live.skip.canBuy)
 	local st = DailyMath.bar({ Daily = { Day = 3, Last = DailyMath.utcDay(t0), Rounds = 0 } }, t0, items, true)
 	check(T .. "bar: in Studio a TEST buy is on", st.skip.canBuy and st.skip.test and st.unlock.tag == "4 DAYS!")
+	local real = { DailySkip = { key = "DailySkip", price = 29, id = 123 }, DailyUnlockAll = { key = "DailyUnlockAll", price = 99, id = 456 } }
+	local off = DailyMath.bar({ Daily = { Day = 3, Last = DailyMath.utcDay(t0), Rounds = 0 } }, t0, real, false, false)
+	check(T .. "bar: a real id with the store off sale is SOON live (off)", off.skip.soon and not off.skip.canBuy and not off.skip.test)
+	local offStudio = DailyMath.bar({ Daily = { Day = 3, Last = DailyMath.utcDay(t0), Rounds = 0 } }, t0, real, true, false)
+	check(T .. "bar: a real id off sale is a TEST buy in Studio", offStudio.skip.canBuy and offStudio.skip.test)
+	local onSale = DailyMath.bar({ Daily = { Day = 3, Last = DailyMath.utcDay(t0), Rounds = 0 } }, t0, real, false, true)
+	check(T .. "bar: a real id on sale sells live (no SOON, no TEST)", onSale.skip.canBuy and not onSale.skip.soon and not onSale.skip.test)
+	-- the bar keeps its own copy of StoreMath's rule (DailyMath stays pure): equal in every case,
+	-- the store's switch flipped here and put back
+	local StoreConfig = Loader.require(shared.Config.Store)
+	local StoreMath = Loader.require(shared.Core.StoreMath)
+	local was = StoreConfig.onSale
+	for _, on in { false, true } do
+		StoreConfig.onSale = on
+		for _, its in { items, real } do
+			for _, studio in { false, true } do
+				local bar = DailyMath.bar({ Daily = { Day = 3, Last = DailyMath.utcDay(t0), Rounds = 0 } }, t0, its, studio, StoreMath.onSale())
+				local tag = `id {its.DailySkip.id}, onSale {on}, studio {studio}`
+				check(T .. `bar = StoreMath.soon / .test: {tag}`, bar.skip.soon == StoreMath.soon(its.DailySkip, studio) and bar.skip.test == StoreMath.test(its.DailySkip, studio))
+			end
+		end
+	end
+	StoreConfig.onSale = was
+	local win = ctx.fs.readFile(ctx.dir .. "/client/DailyWindow.luau")
+	check(T .. "the window passes StoreMath.onSale() to the bar", string.find(win, "studio, StoreMath.onSale())", 1, true) ~= nil)
 	local open = DailyMath.bar({ Daily = { Day = 3, Last = DailyMath.utcDay(t0) - 1, Rounds = 0 } }, t0, items, true)
 	check(T .. "bar: 'Claim first' while today is open", open.skip.text == "Claim first" and not open.skip.showPrice and open.ready)
 	check(T .. "bar: prices end in 9", items.DailySkip.price % 10 == 9 and items.DailyUnlockAll.price % 10 == 9)

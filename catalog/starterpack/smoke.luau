@@ -1,8 +1,8 @@
 --[[
 	The Starter Pack's Studio smoke test. Paste into the Studio MCP `execute_luau` (datamodel
 	"Server") while Playing with one player; it returns "PASS ..." or "FAIL ...". It drives the
-	feature through the Dev hook and the core Store's Studio test purchase (product id 0 = free in
-	Studio), then reads the save, all through the Dev hook ("buy", "save"): this command context has
+	feature through the Dev hook and the core Store's Studio test purchase (free in Studio while
+	a live server can't sell it: id 0 or the store off sale), then reads the save, all through the Dev hook ("buy", "save"): this command context has
 	its own, empty copies of every module (docs/CONTRACT.md "Smoke scripts").
 ]]
 
