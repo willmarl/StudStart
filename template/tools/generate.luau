@@ -1,8 +1,8 @@
 --!nocheck
 --[[
 	Regenerates the files built from the installed features' manifests (tools/lib/Gen): the
-	Registry, default.project.json, docs/FEATURES.md. Run after editing any feature.luau or
-	project.base.json:
+	Registry, default.project.json, docs/FEATURES.md, docs/loc/<Game>-source.csv. Run after
+	editing any feature.luau, project.base.json or Text table:
 		lune run generate
 ]]
 
