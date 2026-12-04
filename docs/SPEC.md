@@ -38,6 +38,11 @@ The UI is StudKit (the `StudKit` repo next to StudStart): copied in with StudKit
 - A feature keeps its gameplay but takes the game's own theme: a feature that ships art (the mini
   games) keeps its look in a skin module (manifest `skin`, docs/CONTRACT.md "Skins") that every
   game reskins; the doctor warns until it does.
+- Localized from day one: a UI sentence with a number or a name is keyed (`Shared.Core.Loc`,
+  the feature's `shared/Text.luau`, `Loc.t` / `Loc.forPlayer`), names and the currency stay
+  English parameters, and remotes carry data, never a finished sentence the other side wraps
+  again (translate once, at the edge). Fixed text stays a plain string. The `loc` check proves
+  it; the game's `docs/localization.md` has the rules.
 - Comments explain why, in plain words, with a web-dev analogy where it helps.
 - No personal machine or environment details anywhere (no host names, no offload notes).
 
@@ -50,17 +55,19 @@ StudStart/
     src/
       server/  Main.server.luau, Core/ (services)          -> ServerScriptService
       client/  Main.client.luau, Core/ (controllers, UI)    -> StarterPlayerScripts
-      shared/  Core/ (pure modules, config), UI/StudKit/    -> ReplicatedStorage.Shared
+      shared/  Core/ (pure modules, Loc), Config/ (Text: the core's keyed sentences), UI/StudKit/
+                                                            -> ReplicatedStorage.Shared
       game/    the game's own code (the Foo plate): server/, client/, shared/
       features/  installed features (one folder each; empty in the template)
       shared/Generated/Registry.luau   generated: never edit by hand
-    tools/   check.luau, check-one.luau, (the game-side copies of the CLI)
-    docs/    GAME.md (pitch + loop, filled by the agent), launch kit templates
+    tools/   check.luau, check-one.luau, (the game-side copies of the CLI), loc/export.luau
+    docs/    GAME.md (pitch + loop, filled by the agent), localization.md, launch kit templates;
+             loc/<Game>-source.csv  generated: the keyed sentences for the cloud table
   catalog/                  the features `add` copies from
     <id>/
       feature.luau          the manifest (below)
       CARD.md               ~30 lines: what it is, files, plug-ins, settings, how to prove it
-      server/ client/ shared/   the code
+      server/ client/ shared/   the code (shared/Text.luau: its keyed sentences)
       checks/<id>.luau      Lune checks (run by tools/check)
       smoke.luau            a Studio smoke script (Server context; uses the Dev hook)
       shots/                reference screenshots (PC + phone) to compare against
@@ -117,6 +124,8 @@ installed features' manifests. The core uses it so no shared file is ever edited
 - **Store:** the core's Store config + each feature's products; one ProcessReceipt.
 - **Analytics:** the core wrapper; features list their events.
 - **Checks:** tools/check discovers src/features/*/checks.
+- **Text:** each feature's `shared/Text.luau` (keys `<id>.<name>`), read by `Shared.Core.Loc`;
+  the generator writes `docs/loc/<Game>-source.csv` from every table, so add / remove keep it.
 
 ## The CLI
 - `lune run new <Name> [--currency Coins] [--into <dir>] [--with a,b,c | --preset base|simulator]`
@@ -146,6 +155,6 @@ window with x1 / x10 / Auto, the results popup), `inventory`, `rebirth`, `afkpit
 Later: the roguelite run loop and the Hub + Match places (from HarvestHex), the trailer director.
 
 ## Done means
-A fresh `lune run new TestGame --preset simulator` builds, its checks pass, `lune run doctor`
-passes, and in Studio: the Foo plate pays, every HUD button opens its window, each feature's
+A fresh `lune run new TestGame --preset simulator` builds, its checks pass (the `loc` check
+included), `lune run doctor` passes, `lune run tools/loc/export` writes its CSV, and in Studio: the Foo plate pays, every HUD button opens its window, each feature's
 smoke script passes, on PC and on a phone (Device Simulator).

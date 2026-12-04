@@ -84,7 +84,7 @@ function CrateService.Start(ctx: any)
 		local res = ctx.Data.Update(player, function(d)
 			local list, why = CrateMath.open(d, tierId, count, function()
 				return rng:NextNumber()
-			end, free == true)
+			end, free == true, player) -- (a refusal in the player's language: the client shows it as is)
 			return { list = list, why = why, balance = d[Game.currency.key] }
 		end)
 		busy[player] = nil

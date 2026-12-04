@@ -15,6 +15,7 @@ friends), shown as a "+N%" bonus. Ported from HarvestHex's friend boost (Common/
   joins or leaves. A Boosts source sees only the save, so the server keeps each count by save
   table (a weak map).
 - **Settings:** `per` (default 0.10), `max` (default 5): `lune run add friendboost --set per=0.05`.
+- **Text:** `shared/Text.luau` (2 keyed sentences, `docs/localization.md`): "{currency} bonus" and "N friends here".
 - **Prove it:** `lune run check-one friendboost`; in Studio, Play and paste `smoke.luau` into
   execute_luau (Server): expect `PASS`. Look at: the badge with fake friends, the Foo plate paying
   more with friends, the window and the invite prompt.

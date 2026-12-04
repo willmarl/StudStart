@@ -21,13 +21,16 @@
 	  paid(rewards) -> what a BOUGHT day gives: a reward with `paidAs` gives that instead (Robux
 	      never rolls anything random)
 	  merge(bundles) -> one list: the same kind (and boost / key) adds up
-	  grant(daily, key, now) -> { rewards (merged, paid), days, title }   a receipt, in one go
+	  grant(daily, key, now) -> { rewards (merged, paid), days, paid, free }   a receipt, in one go
+	  title(days) -> "Day 4 unlocked!" | "Days 4-7 unlocked!"   the receipt popup's title (client:
+	      the server sends the days and the rewards, the window words them: shared/Text)
 	  bar(d, now, items, studio, onSale) -> { skip, unlock, ready, roundDone, offer }   the window's
 	      bar; items = { [key] = StoreMath item }, onSale = StoreMath.onSale(). StoreMath.live's rule:
 	      only a real id with the store on sale sells live; else SOON live, TEST in Studio
 ]]
 
 local Config = require(script.Parent.DailyConfig)
+local Loc = require(script.Parent.Parent.Parent.Core.Loc)
 
 local DailyMath = {}
 
@@ -263,8 +266,15 @@ function DailyMath.grant(daily: any, key: string, now: number): any
 			paid += 1
 		end
 	end
-	local title = if #days <= 1 then `Day {days[1] or "?"} unlocked!` else `Days {days[1]}-{days[#days]} unlocked!`
-	return { rewards = DailyMath.merge(bundles), days = days, title = title, paid = paid, free = free }
+	return { rewards = DailyMath.merge(bundles), days = days, paid = paid, free = free }
+end
+
+-- A receipt popup's title in the local player's language (the window; English in Lune).
+function DailyMath.title(days: { number }): string
+	if #days > 1 then
+		return Loc.t("daily.daysUnlocked", { tostring(days[1]), tostring(days[#days]) })
+	end
+	return Loc.t("daily.dayUnlocked", { tostring(days[1] or "?") })
 end
 
 function DailyMath.bar(d: any, now: number, items: { [string]: any }, studio: boolean?, onSale: boolean?): any
@@ -294,7 +304,7 @@ function DailyMath.bar(d: any, now: number, items: { [string]: any }, studio: bo
 	local skip = button("DailySkip", "Skip Day", 29)
 	local unlock = button("DailyUnlockAll", "Unlock All", 99)
 	if unlock.canBuy and o.UnlockDays > 1 then
-		unlock.tag = `{o.UnlockDays} DAYS!`
+		unlock.tag = Loc.t("daily.daysTag", { tostring(o.UnlockDays) })
 	end
 	local claimed = if type(daily) == "table" then int(daily.Day, 0) else 0
 	return { skip = skip, unlock = unlock, ready = o.Ready, roundDone = not o.Ready and claimed == DailyMath.days, offer = o }

@@ -12,6 +12,7 @@ CARD.md             ~30 lines for agents: what it is, files, plug-ins, settings,
 shared/  server/  client/     code (each optional); mapped by the generated project file to
                     ReplicatedStorage.Shared.Features.<id>, ServerScriptService.Server.Features.<id>,
                     StarterPlayerScripts.Client.Features.<id>
+shared/Text.luau    the feature's keyed sentences (Localization, below), when it shows any
 checks/<name>.luau  Lune checks (the game's `lune run check` runs every file here)
 smoke.luau          a Studio smoke script (not synced into the place)
 shots/              reference screenshots (catalog only; `add` doesn't copy them)
@@ -77,7 +78,7 @@ the field in old saves (harmless).
 |---|---|
 | `Data` | `Get(player) -> d?`, `Update(player, fn(d) -> ...) -> ...` (the ONLY way to change a save; pushes it to the client), `WaitFor(player, timeout?)`, `OnLoaded(fn(player, d))` (also for already-loaded saves), `OnRelease(fn(player, d))`, `Reset(player)` |
 | `Counters` | `add(player, key, n?) -> total`, `get(player, key)`, `changed: Signal(player, key, total)`; totals live in `d.Counters` |
-| `Rewards` | `grant(player, list, source, { toast?, txType?, icon? }) -> (ok, lines)`, `text(r)`, `lines(list)`, `register(kind, { apply, text })` |
+| `Rewards` | `grant(player, list, source, { toast?, txType?, icon? }) -> (ok, lines)`, `text(r, player?)`, `lines(list, player?)` (with a player: in that player's language), `register(kind, { apply, text })` |
 | `Store` | `onGrant(key, fn(player, d, item, ctx) -> lines?)` (runs inside the receipt's save update; ctx = { purchaseId, studio, now }), `onCheck(key, fn(player, d, item) -> (ok, reason?))` (before the prompt) |
 | `Dev` | `register(action, fn(player, value) -> result?)` |
 | `Analytics` | `custom(player, name, value?, { up to 3 "Field - Value" strings })`, `source(player, amount, balance, sku, txType?)`, `sink(...)`, `funnel(player, step, name)` |
@@ -101,9 +102,12 @@ client numbers match.
 ## Rewards
 A reward list: `{ { kind = ..., ... } }`. Core kinds: `currency { amount }`,
 `boost { boost = "<kind>", seconds }` (x2 of that kind), `counter { key, amount }`.
-A `rewardKinds` module returns `{ [kind] = { apply = fn(d, r, ctx) -> line?, text = fn(r) -> string } }`
-(ctx = { now, rand(), player? }); loaded on both sides on first use. Never grant a random item for
-Robux.
+A `rewardKinds` module returns `{ [kind] = { apply = fn(d, r, ctx) -> line?, text = fn(r, player?) -> string,
+name = fn(r) -> string? } }` (ctx = { now, rand(), player? }); loaded on both sides on first use.
+`text` is a keyed sentence (Localization, below): `Loc.forPlayer(player, ...)` when given a player
+(apply passes `ctx.player`), else `Loc.t(...)`. `name` (optional) is the bare name for small slots
+(`RewardMath.name(r)`: never strip a prefix off `text`, it is translated). Never grant a random
+item for Robux.
 
 ## HUD and windows
 HUD slots: `nav` (left: the game's core menus only), `liveops` (top right: daily, spin, gifts,
@@ -149,9 +153,23 @@ Lifetime totals in `d.Counters` (any string key). Write with `Counters.add` (or 
 `Data.Update`), read anywhere. The core's game loop writes `PlateSteps` and `CurrencyEarned`;
 quests and leaderboards read counters by key, so a new quest about anything is a new key.
 
+## Localization
+A sentence the player sees with a changing part (a number, a name, a time) is KEYED: its English
+source goes in the feature's `shared/Text.luau` (`return { claimDay = { s = "Claim Day {1}", ex =
+"Claim Day 3 (the calendar's button)" } }`) and the code shows `Loc.t("<id>.claimDay", { "3" })`
+(`Shared.Core.Loc`; the server: `Loc.forPlayer(player, key, args)` for text it shows as is).
+Fixed text stays a plain string (Roblox's automatic translation handles it). Numbers go in
+formatted; names (pets, items, the currency) go in as parameters; literal keys only; one sentence
+one key, never `..` between translated pieces. Translate once, at the edge: remotes carry data
+(amounts, names, reward lists), never a finished sentence the other side wraps again. The
+currency is a parameter too (`{currency}` = `Game.currency.name`), not a `{{currency}}` in the
+source, so it stays English like the core's lines. The core's `loc`
+check proves every key exists and is used; `lune run generate` writes the game's CSV for the
+cloud table. Full rules: the game's `docs/localization.md`.
+
 ## Checks
 A file in `checks/` returns `function(ctx)`; ctx = `{ check(name, ok, detail?), Loader, fs, Gen,
-UiRender, shared, feature, dir }`. Load pure modules with `ctx.Loader.require(ctx.shared.Features.<id>.<Module>)`
+UiRender, LocTables, shared, feature, dir }`. Load pure modules with `ctx.Loader.require(ctx.shared.Features.<id>.<Module>)`
 (server/client modules need Roblox: test their pure halves). Windows are rendered by the core's
 `tools/checks/ui.luau` automatically (PC + phone).
 

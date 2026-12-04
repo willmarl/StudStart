@@ -24,6 +24,7 @@ and the window comes back. Ported from DigPower's crates and HarvestHex's egg st
   currency sink `Crate`; workspace `Crates.Stations` / `Crates.Pads`; world footprint `stations`  (108 x 48, the first row behind the spawn; Shared/Core/World places it).
 - **Make it yours:** the marked lines in `shared/CrateConfig` (names, prices, pools, the stations'
   local places inside the footprint; widen the manifest's `world` if you add a tier) and `shared/CrateStationBuilder` (the vehicles' theme).
+- **Text:** `shared/Text.luau` (10 keyed sentences: reward lines, the pity bar, the reveal line, Auto and x10 toasts, the window's line; crate, pet, rarity and currency names are parameters). OpenCrate's refusals come back in the player's language; Auto shows the reason as its own toast.
 - **Prove it:** `lune run check-one crates`; in Studio, Play, paste `smoke.luau` into
   execute_luau (Server): expect `PASS`; walk onto each pad, press E (the opening and the reveal),
   R (the x10 popup), T (Auto, then Stop); on a phone, tap the tiles.

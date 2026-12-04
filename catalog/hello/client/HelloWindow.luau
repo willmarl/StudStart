@@ -2,6 +2,9 @@
 	Hello's window (manifest `windows.hello`; the core mounts it). Props (docs/CONTRACT.md
 	"Windows"): { onClose, open, push, save, settings, arg }. A StudKit Window with the wave
 	count, today's state and one Wave button.
+	Localization (docs/localization.md): "Waves: 12" has a changing part, so it is KEYED (shared/Text,
+	Loc.t); fixed text ("Hello", "Wave") stays a plain string. The toast's lines come from the server
+	already in this player's language (the reward kind's text, shared/HelloRewards).
 ]]
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -11,6 +14,7 @@ local Window = require(StudKit.Components.Window)
 local Button = require(StudKit.Components.Button)
 local StrokedText = require(StudKit.Primitives.StrokedText)
 local Remotes = require(Shared.Core.Remotes)
+local Loc = require(Shared.Core.Loc)
 local HelloMath = require(Shared.Features.hello.HelloMath)
 
 local e = React.createElement
@@ -28,7 +32,7 @@ return function(props: any)
 		line = if ready then { text = `Today's wave pays {HelloMath.REWARD}!`, style = "lime" } else nil,
 	}, {
 		Count = e(StrokedText, {
-			Text = `Waves: {h.Waves}`,
+			Text = Loc.t("hello.waves", { tostring(h.Waves) }),
 			TextSize = 48,
 			AnchorPoint = Vector2.new(0.5, 0),
 			Position = UDim2.new(0.5, 0, 0, 10),

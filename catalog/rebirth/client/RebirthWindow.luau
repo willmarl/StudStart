@@ -24,13 +24,14 @@ local ActionBar = require(StudKit.Components.ActionBar)
 local ComparePills = require(StudKit.Components.ComparePills)
 local Game = require(Shared.Config.Game)
 local Remotes = require(Shared.Core.Remotes)
+local Loc = require(Shared.Core.Loc)
 local StoreMath = require(Shared.Core.StoreMath)
 local RebirthMath = require(Shared.Features.rebirth.RebirthMath)
 
 local e = React.createElement
 
 local function multText(r: number): string
-	return `x{Format.short(RebirthMath.mult(r))} {Game.currency.name}`
+	return Loc.t("rebirth.mult", { mult = Format.short(RebirthMath.mult(r)), currency = Game.currency.name })
 end
 
 local function call(name: string, ...): any
@@ -71,7 +72,8 @@ return function(props: any)
 			local res = call("Rebirth")
 			setBusy(false)
 			if res.Ok then
-				props.push({ kind = "levelUp", text = `Rebirth {res.Rebirths}! {multText(res.Rebirths)}`, icon = "rebirth" })
+				local done = { n = tostring(res.Rebirths), mult = Format.short(RebirthMath.mult(res.Rebirths)), currency = Game.currency.name }
+				props.push({ kind = "levelUp", text = Loc.t("rebirth.done", done), icon = "rebirth" })
 			else
 				props.push({ kind = "error", text = res.Reason or "Can't rebirth yet" })
 			end
@@ -144,14 +146,14 @@ return function(props: any)
 	}, {
 		Compare = e(ComparePills, {
 			width = width,
-			before = { title = if rebirths == 0 then "Now" else `Rebirth {rebirths}` },
-			after = { title = `Rebirth {rebirths + 1}` },
+			before = { title = if rebirths == 0 then "Now" else Loc.t("rebirth.title", { n = tostring(rebirths) }) },
+			after = { title = Loc.t("rebirth.title", { n = tostring(rebirths + 1) }) },
 			rows = rows,
 			ready = ready and not busy,
 			tierKey = rebirths,
 			wave = true,
 			maxed = maxed,
-			maxTitle = `Rebirth {rebirths}`,
+			maxTitle = Loc.t("rebirth.title", { n = tostring(rebirths) }),
 			pillHeight = pillHeight,
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),

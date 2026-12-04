@@ -20,6 +20,7 @@
 
 local PetConfig = require(script.Parent.PetConfig)
 local Game = require(script.Parent.Parent.Parent.Config.Game)
+local Loc = require(script.Parent.Parent.Parent.Core.Loc)
 
 local PetMath = {}
 
@@ -62,13 +63,17 @@ function PetMath.canAdd(d: any, n: number): boolean
 	return n <= PetMath.room(d)
 end
 
--- The refusal when `n` new pets don't fit.
-function PetMath.roomText(d: any, n: number): string
+-- The refusal when `n` new pets don't fit. `player` (the server): in that player's language
+-- (Loc.forPlayer: the client shows the reason as is); else the client's own (Loc.t).
+function PetMath.roomText(d: any, n: number, player: any?): string
 	local room = PetMath.room(d)
 	if room <= 0 then
 		return "Pet storage full"
+	elseif room == 1 then
+		return "Room for 1 more pet"
 	end
-	return `Room for {room} more {if room == 1 then "pet" else "pets"}`
+	local args = { n = tostring(room) }
+	return if player then Loc.forPlayer(player, "pets.roomMany", args) else Loc.t("pets.roomMany", args)
 end
 
 function PetMath.add(d: any, kind: string): any
@@ -221,9 +226,14 @@ function PetMath.outKinds(d: any): { string }
 	return out
 end
 
--- "+10%" for a boost share.
+-- "10" for a boost share of 0.1 (the percent, formatted).
+function PetMath.boostPct(share: number): string
+	return tostring(math.floor(share * 100 + 0.5))
+end
+
+-- "+10% Coins" for a boost share (a keyed sentence: the client's language).
 function PetMath.boostText(share: number): string
-	return `+{math.floor(share * 100 + 0.5)}% {Game.currency.name}`
+	return Loc.t("pets.boost", { pct = PetMath.boostPct(share), currency = Game.currency.name })
 end
 
 -- Every pet as a generic inventory item (catalog `inventory` lists them under "Pets").

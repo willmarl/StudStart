@@ -24,6 +24,8 @@ local StoreMath = require(Shared.Core.StoreMath)
 local StoreConfig = require(Shared.Config.Store)
 local Game = require(Shared.Config.Game)
 local Remotes = require(Shared.Core.Remotes)
+local Loc = require(Shared.Core.Loc)
+local Format = require(Shared.UI.StudKit.Core.Format)
 local Data = require(script.Parent.Data)
 local Analytics = require(script.Parent.Analytics)
 local Notify = require(script.Parent.Notify)
@@ -54,7 +56,8 @@ local function give(player: Player, d: any, item: any, ctx: any): { string }?
 		end
 		local n = if pack then StoreConfig.packAmount(pack, d) else item.amount
 		d[Game.currency.key] += n
-		return { `+{n} {Game.currency.name}` }
+		-- (a keyed sentence in the buyer's language: Config/Text, docs/localization.md)
+		return { Loc.forPlayer(player, "core.currencyGain", { amount = Format.commas(n), currency = Game.currency.name }) }
 	end
 	if item.kind == "pass" then
 		d.Passes[item.key] = true

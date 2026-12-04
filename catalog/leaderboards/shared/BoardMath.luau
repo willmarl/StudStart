@@ -8,7 +8,9 @@
 	  scoreOf(board, d) -> number?          the save's score on that board (nil = none)
 	  offBoards(userId, ownerId, extra) -> bool
 	  rankIn(values, mine, finished) -> (rank, atLeast)   values: the board's scores, highest first
-	  youLine({ rank?, atLeast?, inList?, hidden? }) -> "Your rank: #12" ...
+	  youLine({ rank?, atLeast?, inList?, hidden?, player? }) -> "Your rank: #12" ... (a keyed
+	                                        sentence, shared/Text; player: the server builds it in
+	                                        that player's language)
 	  valueText(n) -> "5.2M"
 	  encode(list) / decode(text)           { { name, value, userId } } <-> one attribute string
 	  mockRows(n, seed) -> rows             Placeholder rows (UserId <= 0, invented names)
@@ -16,6 +18,7 @@
 
 local Game = require(script.Parent.Parent.Parent.Config.Game)
 local Format = require(script.Parent.Parent.Parent.UI.StudKit.Core.Format)
+local Loc = require(script.Parent.Parent.Parent.Core.Loc)
 
 local BoardMath = {}
 
@@ -78,7 +81,11 @@ function BoardMath.youLine(o: any): string
 	if o.hidden then
 		return "Your rank: hidden"
 	elseif o.rank then
-		return `Your rank: #{Format.commas(o.rank)}{if o.atLeast then "+" else ""}`
+		local rank = `{Format.commas(o.rank)}{if o.atLeast then "+" else ""}`
+		if o.player then
+			return Loc.forPlayer(o.player, "leaderboards.yourRank", { rank })
+		end
+		return Loc.t("leaderboards.yourRank", { rank })
 	end
 	return "Not ranked yet"
 end

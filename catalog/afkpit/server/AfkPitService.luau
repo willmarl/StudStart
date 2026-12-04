@@ -22,6 +22,7 @@ local StoreMath = require(Shared.Core.StoreMath)
 local WorldPad = require(Shared.UI.StudKit.Components.WorldPad)
 local WorldText = require(Shared.UI.StudKit.Components.WorldText)
 local WorldSign = require(Shared.UI.StudKit.Components.WorldSign)
+local Loc = require(Shared.Core.Loc)
 local AfkPitMath = require(Shared.Features.afkpit.AfkPitMath)
 
 local Config = AfkPitMath.Config
@@ -122,7 +123,12 @@ function AfkPitService.Start(ctx: any)
 			if warned[player] ~= tier then
 				warned[player] = tier
 				local t = Config.Tiers[tier]
-				ctx.Notify.toast(player, if why == "pass" then `Unlock the {t.Name} in the Shop` else `Needs {AfkPitMath.requirement(tier)}`, "info", "lock")
+				-- (keyed, in the player's language: the toast shows as is)
+				local text = if why == "pass"
+					then Loc.forPlayer(player, "afkpit.unlockInShop", { spot = t.Name })
+					elseif (t.Rebirths or 0) == 1 then "Needs 1 Rebirth"
+					else Loc.forPlayer(player, "afkpit.needsRebirths", { n = tostring(t.Rebirths or 0) })
+				ctx.Notify.toast(player, text, "info", "lock")
 			end
 			player:SetAttribute("AfkSpot", 0)
 			return

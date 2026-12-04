@@ -6,6 +6,8 @@
 	  default.project.json                 project.base.json + each feature's server / client /
 	                                       shared folder and the game's src/game folders mapped in
 	  docs/FEATURES.md                     one line per installed feature (agents read this)
+	  docs/loc/<Game>-source.csv           every Text table's keyed sentences, for the cloud
+	                                       localization table (tools/lib/LocTables, docs/localization.md)
 	Deterministic: the same features always give byte-identical files (sorted keys).
 
 	Used by the game's `lune run generate` and by StudStart's new / add / remove.
@@ -17,6 +19,7 @@
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local serde = require("@lune/serde")
+local LocTables = require("./LocTables")
 
 local Gen = {}
 
@@ -490,6 +493,12 @@ function Gen.render(gameDir: string): ({ [string]: string }, { string }, { strin
 		table.insert(lines, `- **{id}**: {m.summary or m.name or ""}{needs}`)
 	end
 	files["docs/FEATURES.md"] = table.concat(lines, "\n") .. "\n"
+	-- the localization CSV: a feature brings its Text table, so add / remove change it
+	local entries, locErrors = LocTables.all(gameDir)
+	for _, x in locErrors do
+		table.insert(problems, "loc: " .. x)
+	end
+	files[LocTables.csvPath(gameDir)] = LocTables.csv(entries)
 	return files, order, problems
 end
 
@@ -499,8 +508,8 @@ function Gen.run(gameDir: string): any
 	if not fs.isDir(gameDir .. "/src/shared/Generated") then
 		fs.writeDir(gameDir .. "/src/shared/Generated")
 	end
-	if not fs.isDir(gameDir .. "/docs") then
-		fs.writeDir(gameDir .. "/docs")
+	if not fs.isDir(gameDir .. "/docs/loc") then
+		fs.writeDir(gameDir .. "/docs/loc")
 	end
 	local paths = {}
 	for p in files do

@@ -10,13 +10,15 @@
 	  CrateMath.pityLeft(d, tier), .pityText(d, tier)
 	  CrateMath.roll(tier, r) -> pet id      r in [0, 1)
 	  CrateMath.rollWithPity(d, tier, r) -> (pet id, forced)   moves the tier's pity counter
-	  CrateMath.blocked(d, tier, n, free?) -> why?   nil = n crates can open now
-	  CrateMath.open(d, tierId, n, rand, free?) -> (list?, why?)
+	  CrateMath.blocked(d, tier, n, free?, player?) -> why?   nil = n crates can open now
+	  CrateMath.open(d, tierId, n, rand, free?, player?) -> (list?, why?)
 	      ALL n or none: the currency (or n free crates) and the room for n pets are checked
 	      first; each crate rolls with pity and its pet lands (Shared pets PetMath.add).
 	      list = { { Id, Kind, Pity = forced } } in open order
 	  CrateMath.best(list) -> the rarest entry   CrateMath.sorted(list) -> kinds rarest first
-	  CrateMath.autoStop(res, d, tier) -> why?, .autoStopText(why, count)
+	  CrateMath.autoStop(res, d, tier) -> why?, .autoStopText(count)
+	  A `why` is shown as is: with `player` (the server) in that player's language (Loc.forPlayer),
+	  else the client's (Loc.t); never wrapped in another sentence (Auto shows it as its own toast).
 	Rule: never a Robux crate. A paid random item changes the game's content rating; crates cost
 	the soft currency only (and a reward crate is free).
 ]]
@@ -26,6 +28,7 @@ local Pets = script.Parent.Parent:WaitForChild("pets")
 local PetConfig = require(Pets:WaitForChild("PetConfig"))
 local PetMath = require(Pets:WaitForChild("PetMath"))
 local Game = require(script.Parent.Parent.Parent.Config.Game)
+local Loc = require(script.Parent.Parent.Parent.Core.Loc)
 
 local CrateMath = {}
 
@@ -88,9 +91,9 @@ function CrateMath.pityText(d: any, tier: any): string
 	local left = CrateMath.pityLeft(d, tier)
 	local name = CrateMath.topRarity(tier)
 	if left <= 1 then
-		return `{name} on the next open`
+		return Loc.t("crates.pityNext", { rarity = name })
 	end
-	return `{name} in {left} opens`
+	return Loc.t("crates.pityIn", { rarity = name, n = tostring(left) })
 end
 
 -- Picks from `pool` entries by their odds; r in [0, 1).
@@ -140,9 +143,10 @@ function CrateMath.freeCount(d: any, tier: any): number
 end
 
 -- Why n crates of this tier can't open now (nil = they can). free = open held free crates.
-function CrateMath.blocked(d: any, tier: any, n: number, free: boolean?): string?
+-- player (the server): the reason in that player's language.
+function CrateMath.blocked(d: any, tier: any, n: number, free: boolean?, player: any?): string?
 	if not PetMath.canAdd(d, n) then
-		return PetMath.roomText(d, n)
+		return PetMath.roomText(d, n, player)
 	end
 	if free then
 		if CrateMath.freeCount(d, tier) < n then
@@ -154,12 +158,12 @@ function CrateMath.blocked(d: any, tier: any, n: number, free: boolean?): string
 	return nil
 end
 
-function CrateMath.open(d: any, tierId: any, n: number, rand: () -> number, free: boolean?): ({ any }?, string?)
+function CrateMath.open(d: any, tierId: any, n: number, rand: () -> number, free: boolean?, player: any?): ({ any }?, string?)
 	local tier = CrateConfig.byId[tierId]
 	if not tier then
 		return nil, "No such crate"
 	end
-	local why = CrateMath.blocked(d, tier, n, free)
+	local why = CrateMath.blocked(d, tier, n, free, player)
 	if why then
 		return nil, why
 	end
@@ -219,10 +223,15 @@ function CrateMath.autoStop(res: any, d: any, tier: any): string?
 	return CrateMath.blocked(d, tier, 1, false)
 end
 
-function CrateMath.autoStopText(why: string?, count: number?): string
+-- The Auto stop toast (the reason, if any, is its own toast: one sentence, one key).
+function CrateMath.autoStopText(count: number?): string
 	local n = math.max(0, math.floor(tonumber(count) or 0))
-	local head = if n > 0 then `Auto stopped after {n} {if n == 1 then "crate" else "crates"}` else "Auto stopped"
-	return if why then `{head}: {why}` else head
+	if n <= 0 then
+		return "Auto stopped"
+	elseif n == 1 then
+		return "Auto stopped after 1 crate"
+	end
+	return Loc.t("crates.autoStoppedMany", { n = tostring(n) })
 end
 
 return CrateMath

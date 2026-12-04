@@ -15,7 +15,8 @@
 
 	Publishing (every Config.Refresh s, from the cache: no DataStore calls): each post's "Board"
 	part gets its rows as ONE attribute, BoardRows (BoardMath.encode: the whole top 50), set only
-	when it changes; each player gets "BoardYou<id>" = their own footer line (BoardMath.youLine).
+	when it changes; each player gets "BoardYou<id>" = their own footer line (BoardMath.youLine, in that
+	player's language: a keyed sentence, shared/Text).
 
 	Dev (Studio): boardsMock (value true / false: made-up Placeholder rows on every post, for
 	previews and trailers), boardsRefresh (read now).
@@ -224,7 +225,7 @@ function BoardService.Start(ctx: any)
 				break
 			end
 			if not row.Placeholder and row.UserId == player.UserId then
-				return BoardMath.youLine({ rank = row.Rank or i })
+				return BoardMath.youLine({ rank = row.Rank or i, player = player })
 			end
 		end
 		if off(player.UserId) and not RunService:IsStudio() then
@@ -235,7 +236,7 @@ function BoardService.Start(ctx: any)
 			local mine = r.mine[player.UserId] or score(player, board)
 			if mine and mine > 0 then
 				local rank, atLeast = BoardMath.rankIn(r.values, mine, r.finished)
-				return BoardMath.youLine({ rank = math.max(rank, #rows + 1), atLeast = atLeast })
+				return BoardMath.youLine({ rank = math.max(rank, #rows + 1), atLeast = atLeast, player = player })
 			end
 		end
 		return BoardMath.youLine({})

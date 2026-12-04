@@ -40,6 +40,7 @@ local Provider = require(StudKit.Core.Provider)
 local MenuLayout = require(StudKit.Core.MenuLayout)
 local Format = require(StudKit.Core.Format)
 local Remotes = require(Shared.Core.Remotes)
+local Loc = require(Shared.Core.Loc)
 local Game = require(Shared.Config.Game)
 local CrateConfig = require(Shared.Features.crates.CrateConfig)
 local CrateMath = require(Shared.Features.crates.CrateMath)
@@ -243,7 +244,11 @@ local function CrateWindow(props: any)
 				setAuto(false)
 				setShown(true) -- (Auto ended: the window is back)
 			end
-			props.push({ kind = if reason then "error" else "info", text = CrateMath.autoStopText(reason, run.count) })
+			-- (the reason is its own toast: never wrapped inside the keyed "Auto stopped" sentence)
+			props.push({ kind = if reason then "error" else "info", text = CrateMath.autoStopText(run.count) })
+			if reason then
+				props.push({ kind = "error", text = reason })
+			end
 		end)
 	end
 
@@ -270,7 +275,7 @@ local function CrateWindow(props: any)
 				setShown(true)
 			else
 				local best = PetConfig.byId[res.Best and res.Best.Kind or ""]
-				props.push({ kind = "levelUp", text = `You got {#res.List} pets! Best: {if best then best.name else "?"}` })
+				props.push({ kind = "levelUp", text = Loc.t("crates.gotPets", { n = tostring(#res.List), pet = if best then best.name else "?" }) })
 			end
 		end)
 	end
@@ -309,7 +314,7 @@ local function CrateWindow(props: any)
 				for j = i, #rows do
 					rest += rows[j].count
 				end
-				table.insert(rewards, { icon = PetArt.image(row.kind), text = `+{rest} more`, style = CrateMath.RARITY_STYLE[d.rarity] or "white" })
+				table.insert(rewards, { icon = PetArt.image(row.kind), text = Loc.t("crates.more", { n = tostring(rest) }), style = CrateMath.RARITY_STYLE[d.rarity] or "white" })
 			end
 		end
 		local again = tier.cost * CrateConfig.many
@@ -352,9 +357,10 @@ local function CrateWindow(props: any)
 	local afford1 = free > 0 or cur >= tier.cost
 	local afford10 = cur >= tier.cost * CrateConfig.many
 	local line = if auto
-		then { text = `Auto: {autoCount} opened`, style = "lime" }
+		then { text = Loc.t("crates.autoOpened", { n = tostring(autoCount) }), style = "lime" }
 		elseif storageFull then { text = "Pet storage full!", style = "error" }
-		elseif free > 0 then { text = `{free} free {if free == 1 then "crate" else "crates"} to open!`, style = "lime" }
+		elseif free == 1 then { text = "1 free crate to open!", style = "lime" }
+		elseif free > 1 then { text = Loc.t("crates.freeMany", { n = tostring(free) }), style = "lime" }
 		else nil
 
 	local tilesH = TILE + 34

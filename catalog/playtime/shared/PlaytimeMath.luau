@@ -24,6 +24,7 @@
 ]]
 
 local PlaytimeConfig = require(script.Parent.PlaytimeConfig)
+local Loc = require(script.Parent.Parent.Parent.Core.Loc)
 
 local PlaytimeMath = {}
 
@@ -207,10 +208,10 @@ function PlaytimeMath.clock(seconds: number): string
 	return string.format("%d:%02d", m, r)
 end
 
--- "2 MIN", "60 MIN"
+-- "2 MIN", "60 MIN" (keyed: shared/Text; the client's language, English in Lune)
 function PlaytimeMath.label(i: number): string
 	local g = gifts()[i]
-	return if g then `{g.minutes} MIN` else ""
+	return if g then Loc.t("playtime.minutes", { tostring(g.minutes) }) else ""
 end
 
 --[[

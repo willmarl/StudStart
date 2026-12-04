@@ -115,7 +115,7 @@ return function(ctx)
 	-- auto
 	check(C .. "auto stops on a refusal with its reason", CrateMath.autoStop({ Ok = false, Reason = "Too fast" }, d, bronze) == "Too fast")
 	check(C .. "auto stops when the next can't open", CrateMath.autoStop({ Ok = true }, d, bronze) ~= nil)
-	check(C .. "auto stop text", CrateMath.autoStopText(nil, 3) == "Auto stopped after 3 crates")
+	check(C .. "auto stop text", CrateMath.autoStopText(3) == "Auto stopped after 3 crates")
 
 	-- the station builder: the contract, the poses, the part budget
 	for i, t in CrateConfig.tiers do

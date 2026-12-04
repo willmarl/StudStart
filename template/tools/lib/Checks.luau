@@ -5,7 +5,8 @@
 
 	A check file returns function(ctx). ctx = {
 	  check(name, ok, detail?)   one assertion
-	  Loader, fs, Gen            Loader.require(ctx.shared.Core.Save) ...; Gen = tools/lib/Gen; UiRender = tools/lib/UiRender
+	  Loader, fs, Gen            Loader.require(ctx.shared.Core.Save) ...; Gen = tools/lib/Gen; UiRender = tools/lib/UiRender;
+	                             LocTables = tools/lib/LocTables (the Text tables, the loc CSV)
 	  shared                     the fake ReplicatedStorage.Shared (with Game and Features mounted
 	                             like the project file maps them)
 	  feature, dir               the feature id and its folder (feature checks only)
@@ -85,6 +86,7 @@ function Checks.ctx(c: any, shared: any, feature: string?): any
 		Loader = Loader,
 		Gen = require("./Gen"),
 		UiRender = require("./UiRender"),
+		LocTables = require("./LocTables"),
 		fs = fs,
 		shared = shared,
 		feature = feature,

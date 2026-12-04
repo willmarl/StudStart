@@ -35,6 +35,7 @@
 local QuestConfig = require(script.Parent.QuestConfig)
 local Features = require(script.Parent.Parent.Parent.Core.Features)
 local Format = require(script.Parent.Parent.Parent.UI.StudKit.Core.Format)
+local Loc = require(script.Parent.Parent.Parent.Core.Loc)
 
 local QuestMath = {}
 
@@ -370,7 +371,8 @@ local function amount(kind: any, n: number): string
 	return Format.commas(n)
 end
 
--- "Step on the plate 40 times"
+-- "Step on the plate 40 times" (keyed sentences, shared/Text: the client makes its own words
+-- from Kind / Target, in its player's language; the server's are English)
 function QuestMath.text(kindId: string, target: number): string
 	local kind = QuestConfig.ById[kindId]
 	if not kind then
@@ -378,20 +380,23 @@ function QuestMath.text(kindId: string, target: number): string
 	end
 	if kind.Unit == "Minutes" then
 		local minutes = math.floor(target / 60 + 0.5)
-		return `Play for {minutes} {if minutes == 1 then "minute" else "minutes"}`
+		return if minutes == 1 then "Play for 1 minute" else Loc.t("quests.play", { tostring(minutes) })
 	end
 	if target == 1 and kind.One then
 		return kind.One
 	end
 	local n = amount(kind, target)
-	return (string.gsub(kind.Text or (kindId .. " {n}"), "{n}", n))
+	if type(kind.Text) == "function" then
+		return kind.Text(n) -- (a keyed sentence: shared/Text)
+	end
+	return `{kindId} {n}`
 end
 
 -- The bar's label: "12 / 40" ("7 / 15 min" for play time).
 function QuestMath.label(kindId: string, value: number, target: number): string
 	local kind = QuestConfig.ById[kindId]
 	if kind and kind.Unit == "Minutes" then
-		return `{math.floor(value / 60)} / {math.floor(target / 60 + 0.5)} min`
+		return Loc.t("quests.minutesOf", { tostring(math.floor(value / 60)), tostring(math.floor(target / 60 + 0.5)) })
 	end
 	return `{amount(kind, math.floor(value))} / {amount(kind, target)}`
 end

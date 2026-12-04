@@ -20,5 +20,6 @@ Quests window. Ported from DigPower's quests via HarvestHex (both shipped).
   ("Daily:1"); analytics `QuestClaim`, `QuestBonus`, source `Quest`; reads every counter.
 - **Settings:** none. The agent marker in `shared/QuestConfig`: this game's own kinds (one per
   counter its loop writes), drop Plate / Earn with the Foo plate, the rewards for this economy.
+- **Text:** `shared/Text.luau` (15 keyed sentences, `docs/localization.md`): the quest lines (QuestConfig kinds' `Text` functions), the progress / bonus rows, the reset countdown, the tab counts. The window makes the words from Kind / Target / Value and the reward lists; a game's own quest kinds add their keys there.
 - **Prove it:** `lune run check-one quests`; in Studio, Play and paste `smoke.luau` into
   execute_luau (Server): expect `PASS`. Then open Quests, Dev "Quests: finish", claim a row.

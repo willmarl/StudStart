@@ -18,6 +18,7 @@ local ActionBar = require(StudKit.Components.ActionBar)
 local Provider = require(StudKit.Core.Provider)
 local MenuLayout = require(StudKit.Core.MenuLayout)
 local Remotes = require(Shared.Core.Remotes)
+local Loc = require(Shared.Core.Loc)
 local PetMath = require(Shared.Features.pets.PetMath)
 local PetConfig = require(Shared.Features.pets.PetConfig)
 local PetArt = require(Shared.Features.pets.PetArt)
@@ -139,7 +140,7 @@ return function(props: any)
 					then { text = "Unequip", variant = "danger", keyCode = Enum.KeyCode.E, disabled = busy, onActivated = function()
 						act("EquipPet", sel.Id)
 					end }
-					else { text = "Equip", keyCode = Enum.KeyCode.E, disabled = full or busy, reason = if full then `{out}/{slots} OUT` else nil, onDisabledActivated = function()
+					else { text = "Equip", keyCode = Enum.KeyCode.E, disabled = full or busy, reason = if full then Loc.t("pets.slotsFull", { out = tostring(out), slots = tostring(slots) }) else nil, onDisabledActivated = function()
 						if full then
 							pass("PetSlots", "Unequip one first")()
 						end
@@ -147,7 +148,7 @@ return function(props: any)
 						act("EquipPet", sel.Id)
 					end },
 			},
-			destructive = { text = "Delete", confirm = `Delete {d.name}?`, onActivated = function()
+			destructive = { text = "Delete", confirm = Loc.t("pets.deleteConfirm", { pet = d.name }), onActivated = function()
 				setSelected(nil)
 				act("DeletePets", { sel.Id })
 			end },

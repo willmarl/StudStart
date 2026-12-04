@@ -47,6 +47,7 @@ Never change `MinigameConfig` for a theme: speeds, hitboxes, timings and tiers a
 
 - **TODO(agent):** the reskin above; the tiers' Amount from this game's income
   (`MinigameConfig`); a mini-games icon for the window (`look.icon`).
+- **Text:** `shared/Text.luau` (9 keyed sentences, `docs/localization.md`): "Best: 290", the game-over reward line's variants, the rewarded-runs tooltip. FinishMinigame sends the reward list; the window words it (`RewardMath.lines`). The skin's names and fixed text stay plain strings (automatic translation).
 - **Prove it:** `lune run check-one minigames`; in Studio, Play and paste `smoke.luau` into
   execute_luau (Server): expect `PASS`; then from the Client context
   `game.Players.LocalPlayer.PlayerGui.MinigamesApi:Invoke("play", "SpikeDash")` and play one.

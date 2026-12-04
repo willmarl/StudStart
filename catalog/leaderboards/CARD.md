@@ -20,5 +20,6 @@ HarvestHex (both shipped): StudKit WorldBoard faces, a scrolling top 50, "Your r
   `boardsRefresh`; reads counters (`CurrencyEarned`, `PlateSteps` by default; any counter key).
 - **Settings:** none. The agent marker in `shared/BoardConfig`: this game's boards and their
   spot. Top Spenders (`@robux`) stays off until the game has a "Show me on Top Spenders" setting.
+- **Text:** `shared/Text.luau` (1 keyed sentence, `docs/localization.md`): "Your rank: #12", built by the server in each player's language (`BoardMath.youLine` with the player).
 - **Prove it:** `lune run check-one leaderboards`; in Studio, Play and paste `smoke.luau` into
   execute_luau (Server): expect `PASS`. Then look at a post: bars, your rank, scroll it.

@@ -133,7 +133,7 @@ function SpinService.Start(ctx: any)
 		ctx.Store.onGrant(pack.key, function(player, d, _item, _c)
 			local added = SpinMath.add(d.Spin, pack.spins)
 			task.defer(mark, player)
-			return { `+{added} {if added == 1 then "Spin" else "Spins"}` }
+			return { SpinMath.plusText(added, player) } -- (the purchase toast, in that player's language)
 		end)
 	end
 

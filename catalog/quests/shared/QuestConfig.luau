@@ -16,7 +16,9 @@
 	and a kind here names that key. No other code needs a hook.
 
 	A kind: { Id (saved), Stat (the counter key), Icon (a StudKit icon), Weight, Unit, Text
-	("{n}" = the target), One (the text when the target is 1), Short (big numbers as 1.2K),
+	(function(n) -> the sentence, n = the target already formatted: a keyed sentence in
+	shared/Text, docs/localization.md), One (the fixed text when the target is 1), Short (big
+	numbers as 1.2K),
 	Feature (only when that feature is installed), Daily = { ... }, Weekly = { ... } }.
 	Units, each in the period's table:
 	  PerDay    Share x your own average per day of that counter (once you've had quests on
@@ -28,11 +30,12 @@
 	Rewards: one list per slot (the n-th quest of a set pays Rewards[period][n]); claiming the
 	whole daily set also pays DailyBonus with the last claim. Free only: no Robux in quests.
 	-- TODO(agent): add this game's own quest kinds (one per counter its loop writes: "Defeat
-	-- {n} foes", "Collect {n} gems"...) and drop Plate / Earn once the Foo plate is gone; set
-	-- the rewards to this economy.
+	-- {n} foes", "Collect {n} gems"...: each Text a key in shared/Text) and drop Plate / Earn
+	-- (and their keys) once the Foo plate is gone; set the rewards to this economy.
 ]]
 
 local Game = require(script.Parent.Parent.Parent.Config.Game)
+local Loc = require(script.Parent.Parent.Parent.Core.Loc)
 
 local QuestConfig = {}
 
@@ -48,13 +51,13 @@ QuestConfig.PeriodOrder = { "Daily", "Weekly" }
 -- The pool. A list (not a map) so the pick is the same on every server; Id is saved.
 QuestConfig.Kinds = {
 	-- the core's Foo loop (template/src/game: PlateSteps, CurrencyEarned)
-	{ Id = "Plate", Stat = "PlateSteps", Icon = "star", Weight = 3, Unit = "PerDay", Text = "Step on the plate {n} times", One = "Step on the plate", Daily = { Share = 0.6, Min = 20 }, Weekly = { Share = 3, Min = 150 } },
-	{ Id = "Earn", Stat = "CurrencyEarned", Icon = Game.currency.icon, Weight = 3, Unit = "PerDay", Text = "Earn {n} " .. Game.currency.name, Short = true, Daily = { Share = 0.6, Min = 50 }, Weekly = { Share = 3, Min = 400 } },
+	{ Id = "Plate", Stat = "PlateSteps", Icon = "star", Weight = 3, Unit = "PerDay", Text = function(n) return Loc.t("quests.plate", { n = n }) end, One = "Step on the plate", Daily = { Share = 0.6, Min = 20 }, Weekly = { Share = 3, Min = 150 } },
+	{ Id = "Earn", Stat = "CurrencyEarned", Icon = Game.currency.icon, Weight = 3, Unit = "PerDay", Text = function(n) return Loc.t("quests.earn", { n = n, currency = Game.currency.name }) end, Short = true, Daily = { Share = 0.6, Min = 50 }, Weekly = { Share = 3, Min = 400 } },
 	-- other catalog features' counters (used only when that feature is installed)
 	{ Id = "Play", Stat = "PlaySeconds", Feature = "playtime", Icon = "timer", Weight = 2, Unit = "Minutes", Daily = { Minutes = 15 }, Weekly = { Minutes = 90 } },
-	{ Id = "Spins", Stat = "SpinsSpun", Feature = "spin", Icon = "spin", Weight = 2, Unit = "Count", Text = "Spin the wheel {n} times", One = "Spin the wheel", Daily = { Count = 1 }, Weekly = { Count = 5 } },
-	{ Id = "Crates", Stat = "CratesOpened", Feature = "crates", Icon = "chest", Weight = 2, Unit = "Count", Text = "Open {n} crates", One = "Open a crate", Daily = { Count = 3 }, Weekly = { Count = 20 } },
-	{ Id = "Rebirths", Stat = "Rebirths", Feature = "rebirth", Icon = "rebirth", Weight = 1, Unit = "Count", Text = "Rebirth {n} times", One = "Rebirth", Daily = { Count = 1, Need = 1 }, Weekly = { Count = 3, Need = 1 } },
+	{ Id = "Spins", Stat = "SpinsSpun", Feature = "spin", Icon = "spin", Weight = 2, Unit = "Count", Text = function(n) return Loc.t("quests.spins", { n = n }) end, One = "Spin the wheel", Daily = { Count = 1 }, Weekly = { Count = 5 } },
+	{ Id = "Crates", Stat = "CratesOpened", Feature = "crates", Icon = "chest", Weight = 2, Unit = "Count", Text = function(n) return Loc.t("quests.crates", { n = n }) end, One = "Open a crate", Daily = { Count = 3 }, Weekly = { Count = 20 } },
+	{ Id = "Rebirths", Stat = "Rebirths", Feature = "rebirth", Icon = "rebirth", Weight = 1, Unit = "Count", Text = function(n) return Loc.t("quests.rebirths", { n = n }) end, One = "Rebirth", Daily = { Count = 1, Need = 1 }, Weekly = { Count = 3, Need = 1 } },
 }
 
 QuestConfig.ById = {}

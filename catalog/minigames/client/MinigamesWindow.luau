@@ -34,6 +34,9 @@
 	character stays in the pit. Released when the game screen goes. Leaving the pit between runs
 	closes the window. props.arg = { kind = "play" | "top", id } opens straight on a game (the
 	Studio API, client/MinigamesClient).
+
+	Words with a number in them are keyed sentences (shared/Text, Loc.t: "Best: 290", the reward
+	line); the reward line's rewards come as a list and are made here (RewardMath.lines).
 ]]
 
 local Players = game:GetService("Players")
@@ -45,6 +48,8 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Minigames = require(Shared.Features.minigames.MinigameConfig)
 local MinigameMath = require(Shared.Features.minigames.MinigameMath)
 local Skin = require(Shared.Features.minigames.MinigameSkin)
+local Loc = require(Shared.Core.Loc)
+local RewardMath = require(Shared.Core.RewardMath)
 
 local Kit = require(script.Parent.Kit)
 local Art = require(script.Parent.Art)
@@ -179,7 +184,7 @@ local function Card(props: any)
 				Padding = UDim.new(0, 8),
 			}),
 			Icon = e(Kit.Icon, { image = Kit.icon("trophy"), size = 38, LayoutOrder = 1 }),
-			Text = label({ Text = `Best: {commas(props.best or 0)}`, TextSize = 32, style = "gold", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 2 }),
+			Text = label({ Text = Loc.t("minigames.bestColon", { commas(props.best or 0) }), TextSize = 32, style = "gold", AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 2 }),
 		}),
 		Top = e(Kit.Button, {
 			text = "Top 10",
@@ -446,6 +451,7 @@ end
 MinigamesUI.How = HOW
 
 -- The game-over panel's reward line (one compact line: the reward or why none, and the runs left).
+-- Each variant is one keyed sentence (shared/Text): with the runs left, or without.
 local function rewardText(id: string, r: any): (string, string)
 	if not r then
 		return "Saving your score...", "white"
@@ -453,19 +459,32 @@ local function rewardText(id: string, r: any): (string, string)
 	if not r.Ok then
 		return r.Reason or "Couldn't save that run", "error"
 	end
-	local left = if r.Left and r.Cap then `  ({r.Left}/{r.Cap} rewards left today)` else ""
-	if r.Rewarded and r.Lines and #r.Lines > 0 then
-		return "Reward: " .. table.concat(r.Lines, "  ") .. left, "gold"
+	local hasLeft = r.Left ~= nil and r.Cap ~= nil
+	local left, cap = tostring(r.Left), tostring(r.Cap)
+	-- the rewards as data (made in this player's language here); the server's lines as a fallback
+	local lines = if type(r.Rewards) == "table" and #r.Rewards > 0 then RewardMath.lines(r.Rewards) else r.Lines
+	if r.Rewarded and lines and #lines > 0 then
+		local list = table.concat(lines, "  ")
+		if hasLeft then
+			return Loc.t("minigames.rewardLeft", { list, left, cap }), "gold"
+		end
+		return Loc.t("minigames.reward", { list }), "gold"
 	end
 	if r.Capped then
-		return `Today's {r.Cap} rewards are used up: back at midnight UTC`, "warning"
+		return Loc.t("minigames.capped", { cap }), "warning"
 	end
 	local tier = MinigameMath.tier(id, r.Score or 0)
 	if tier then
-		return "Score higher for a bigger reward" .. left, "white"
+		if hasLeft then
+			return Loc.t("minigames.higherLeft", { left, cap }), "white"
+		end
+		return "Score higher for a bigger reward", "white"
 	end
-	local first = MinigameMath.game(id).Tiers[1]
-	return `Score {commas(first.Score)} for a reward` .. left, "white"
+	local first = commas(MinigameMath.game(id).Tiers[1].Score)
+	if hasLeft then
+		return Loc.t("minigames.scoreForLeft", { first, left, cap }), "white"
+	end
+	return Loc.t("minigames.scoreFor", { first }), "white"
 end
 
 local function PlayScreen(props: any)
@@ -678,7 +697,7 @@ local function PlayScreen(props: any)
 			Best = DarkBox({ AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0.5, px(6), 0, row), Size = UDim2.fromOffset(bestW, boxH), ZIndex = 31 }, {
 				Layout = e("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, px(8)) }),
 				Icon = e(Kit.Icon, { image = Kit.icon("trophy"), size = px(40), LayoutOrder = 1, ZIndex = 32 }),
-				Value = label({ Text = `Best {commas(best)}`, TextSize = px(40), rainbow = true, AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 2, ZIndex = 32 }),
+				Value = label({ Text = Loc.t("minigames.best", { commas(best) }), TextSize = px(40), rainbow = true, AutomaticSize = Enum.AutomaticSize.XY, LayoutOrder = 2, ZIndex = 32 }),
 			}),
 			New = if result and result.NewBest
 				then label({ Text = "NEW BEST!", TextSize = px(28), style = "lime", Rotation = 8, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, px(6) + bestW - px(30), 0, row - px(4)), Size = UDim2.fromOffset(px(180), px(34)), ZIndex = 33 })
@@ -742,7 +761,7 @@ local function PlayScreen(props: any)
 		}),
 		BestBox = DarkBox({ Position = UDim2.fromOffset(px(14) + scoreW + px(10), px(14)), Size = UDim2.fromOffset(bestW, boxH), ZIndex = 21 }, {
 			Icon = e(Kit.Icon, { image = Kit.icon("trophy"), size = px(42), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, px(14), 0.5, 0), ZIndex = 22 }),
-			Value = label({ Text = `Best {commas(best)}`, TextSize = px(38), fit = true, TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(px(66), 0), Size = UDim2.new(1, -px(72), 1, 0), ZIndex = 22 }),
+			Value = label({ Text = Loc.t("minigames.best", { commas(best) }), TextSize = px(38), fit = true, TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(px(66), 0), Size = UDim2.new(1, -px(72), 1, 0), ZIndex = 22 }),
 		}),
 		Hearts = hearts,
 		How = if phase == "playing"
@@ -911,7 +930,7 @@ local function View(props: any)
 					icon = Kit.icon("trophy"),
 					text = `{left}/{cap}`,
 					tooltip = "Rewarded runs left today",
-					tooltipText = `Each run that scores a reward pays, {cap} a day (UTC). Bests and the Top 10 count every run.`,
+					tooltipText = Loc.t("minigames.capTip", { tostring(cap) }),
 				},
 			}
 			else nil,

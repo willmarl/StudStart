@@ -32,6 +32,7 @@ local Provider = require(StudKit.Core.Provider)
 local MenuLayout = require(StudKit.Core.MenuLayout)
 local Format = require(StudKit.Core.Format)
 local Remotes = require(Shared.Core.Remotes)
+local Loc = require(Shared.Core.Loc)
 local StoreMath = require(Shared.Core.StoreMath)
 local RewardMath = require(Shared.Core.RewardMath)
 local Game = require(Shared.Config.Game)
@@ -80,9 +81,16 @@ local function short(r: any): string
 	return (string.gsub(RewardMath.text(r), "^%+", ""))
 end
 
--- A receipt's rows -> the Collect popup: { title, rewards } with at most `max` rows.
+-- A receipt (DailyBought: { Rewards, Days }, data) -> the Collect popup: { title, rewards } with at
+-- most `max` rows, worded here in the player's language.
 local function popup(info: any, max: number): any
-	local rows = if type(info) == "table" and type(info.Rows) == "table" then info.Rows else {}
+	local rows = {}
+	for _, r in (if type(info) == "table" and type(info.Rewards) == "table" then info.Rewards else {}) do
+		if type(r) == "table" then
+			table.insert(rows, { text = RewardMath.text(r), kind = r.kind, icon = r.icon })
+		end
+	end
+	local days = if type(info) == "table" and type(info.Days) == "table" then info.Days else {}
 	local out = {}
 	for i, row in rows do
 		if i < max or #rows <= max then
@@ -96,7 +104,7 @@ local function popup(info: any, max: number): any
 		end
 		table.insert(out, { icon = art(rows[max]), text = table.concat(rest, ", "), style = ROW_STYLE[rows[max].kind] or "white" })
 	end
-	return { title = if type(info) == "table" and info.Title then info.Title else "Days unlocked!", rewards = out }
+	return { title = if #days > 0 then DailyMath.title(days) else "Days unlocked!", rewards = out }
 end
 
 return function(props: any)
@@ -214,7 +222,7 @@ return function(props: any)
 		end
 		local r = rects[i]
 		cards["Day" .. i] = e(DayCard, {
-			label = "Day " .. i,
+			label = Loc.t("daily.day", { tostring(i) }),
 			reward = if state == "claimed" then "Claimed" else short(head),
 			image = art(head),
 			variant = (head and head.variant) or look.variant,
@@ -263,12 +271,20 @@ return function(props: any)
 				})
 				else e(Countdown, {
 					endsAt = view.next,
-					prefix = if bar.roundDone then "New round in " else "Next reward in ",
+					-- one keyed sentence each (not prefix .. time), shrunk to the box for longer languages
+					format = if bar.roundDone
+						then function(seconds: number): string
+							return Loc.t("daily.newRoundIn", { Format.clock(seconds) })
+						end
+						else function(seconds: number): string
+							return Loc.t("daily.nextIn", { Format.clock(seconds) })
+						end,
 					style = "gold",
 					TextSize = L.timerSize,
 					now = serverNow,
 					AnchorPoint = Vector2.new(0.5, 0.5),
 					Position = UDim2.fromScale(0.5, 0.5),
+					Size = UDim2.fromScale(1, 1),
 					onDone = function()
 						setTick(function(n)
 							return n + 1
@@ -305,7 +321,7 @@ return function(props: any)
 			icon = "daily",
 			headerVariant = "cyan",
 			size = DailyLayout.SIZE,
-			chips = { { icon = "daily", text = `Round {view.round}`, tooltip = "Every 7 days claimed is a round" } },
+			chips = { { icon = "daily", text = Loc.t("daily.round", { tostring(view.round) }), tooltip = "Every 7 days claimed is a round" } },
 			onClose = props.onClose,
 		}, body),
 		Bought = if bought
