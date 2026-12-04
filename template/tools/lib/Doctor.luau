@@ -11,6 +11,10 @@
 	  theme        a feature's skin (manifest `skin`, e.g. the mini games' shared/MinigameSkin)
 	               still the catalog's default look: `themed` not true (warn; fail with
 	               --launch). A game's features take the game's own theme (CONTRACT "Skins")
+	  conflict, control-char, private-address
+	               merge conflict markers, stray control bytes, private IPs and .local host
+	               names in the tracked files (tools/lib/Hygiene)
+	  places       every place mounts the shared code the first place mounts (tools/lib/Places)
 	Run from the game folder (paths relative to it).
 ]]
 
@@ -18,6 +22,8 @@ local fs = require("@lune/fs")
 local Loader = require("./Loader")
 local Gen = require("./Gen")
 local Checks = require("./Checks")
+local Hygiene = require("./Hygiene")
+local Places = require("./Places")
 
 local Doctor = {}
 
@@ -107,6 +113,7 @@ function Doctor.run(opts: any?): { any }
 		add("fail", "prices", "StoreMath", tostring(StoreMath))
 	end
 
+	Hygiene.run(add)
 	-- theme: a feature that ships a default look keeps it in its skin until the game reskins it
 	local okM, manifests = pcall(Gen.manifests, ".")
 	if okM and type(manifests) == "table" then
@@ -131,6 +138,7 @@ function Doctor.run(opts: any?): { any }
 			end
 		end
 	end
+	Places.run(add, if okM and type(manifests) == "table" then manifests else {})
 	return found
 end
 

@@ -128,7 +128,11 @@ installed features' manifests. The core uses it so no shared file is ever edited
 - `lune run list`: the catalog, one line each (also written to docs/INDEX.md).
 - `lune run doctor`: every hard rule as a check (no emoji, no flat image keys, prices end in 9,
   tap floor, products with names/prices, no TODO(agent) left and no feature still in the
-  catalog's default skin before launch), with the fix.
+  catalog's default skin before launch), with the fix; and the
+  repo's hygiene over the tracked files (no conflict markers, no control bytes but tab / LF / CR,
+  no private IPs or `.local` host names: only file and line are printed) and, for a game with
+  several `*.project.json` places, places parity: every place mounts the core, every feature's
+  save fragment and reward kinds, and the every-place features (tools/lib/Places).
 - In the game: `lune run check`, `lune run check-one <names>`.
 Output is short and machine-readable first (a summary line), human-readable second.
 

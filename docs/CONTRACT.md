@@ -45,8 +45,14 @@ return {
   checks = { "checks/quests" },
   smoke = "smoke",
   world = { { id = "stations", w = 108, d = 48, zone = "front", order = 10 } },   -- world footprints
+  everyPlace = true,                  -- games with several places: every place must run it (doctor)
 }
 ```
+`everyPlace`: the doctor's places check makes every place mount this feature's shared folder and
+server / client entries, and list it wherever a place's entry script starts features from a list.
+Default true for `sound`, `music` and `trailer` (what players notice when it's gone); `false` opts out.
+Every feature's `save` and `rewardKinds` modules are required in every place anyway (the core loads them).
+
 Paths are `side/Module` (no extension). `lune run generate` validates every path and fails on a
 missing file, a hud entry opening an unknown window, or a product without key/name/price.
 
