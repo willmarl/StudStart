@@ -93,7 +93,9 @@ function Cli.substitute(text: string, vars: { [string]: string }): string
 end
 
 -- Copies a folder tree; text files get {{}} substitution. Returns the files written (relative).
-function Cli.copyTree(from: string, to: string, vars: { [string]: string }, rel: string?): { string }
+-- `skipTop` = folder names left out at the top of this copy (a feature's `tools/`: Install puts
+-- those in the game's tools/ instead).
+function Cli.copyTree(from: string, to: string, vars: { [string]: string }, rel: string?, skipTop: { [string]: boolean }?): { string }
 	local written = {}
 	Cli.ensureDir(to)
 	local names = fs.readDir(from)
@@ -102,7 +104,7 @@ function Cli.copyTree(from: string, to: string, vars: { [string]: string }, rel:
 		local src, dst = from .. "/" .. name, to .. "/" .. name
 		local r = if rel then rel .. "/" .. name else name
 		if fs.isDir(src) then
-			if not ANY_SKIP[name] and not (rel == nil and ROOT_SKIP[name]) then
+			if not ANY_SKIP[name] and not (rel == nil and ROOT_SKIP[name]) and not (skipTop and skipTop[name]) then
 				for _, f in Cli.copyTree(src, dst, vars, r) do
 					table.insert(written, f)
 				end

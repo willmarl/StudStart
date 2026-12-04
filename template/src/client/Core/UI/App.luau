@@ -6,6 +6,9 @@
 	  - one window at a time, opened by id: the core's (Core/UI/Windows) or a feature's
 	    (its manifest `windows`); features open them with ctx.App.open(id)
 	  - toasts (server "Toast" + App.push) and the "+N" pops by the counter (server "Gain")
+	  - the trailer flag (Shared/Core/Trailer): while a trailer shot runs, toasts and "+N" pops
+	    are dropped and only the windows the shot asks for open (App.hold, set by the catalog
+	    feature `trailer`)
 	Render cost: the HUD re-renders only when what it draws changes (its entries' attributes, the
 	currency, Settings, the open window); toasts, pops, the open window and countdown pills are
 	their own components. Never subscribe the root to every attribute or every save push: a
@@ -41,6 +44,7 @@ local HudConfig = require(Shared.Config.Hud)
 local Features = require(Shared.Core.Features)
 local Remotes = require(Shared.Core.Remotes)
 local StoreMath = require(Shared.Core.StoreMath)
+local Trailer = require(Shared.Core.Trailer)
 local State = require(script.Parent.Parent.State)
 local Windows = require(script.Parent.Windows)
 local GainPops = require(script.Parent.GainPops)
@@ -53,13 +57,32 @@ local App = {}
 -- Set while the app is mounted; App.open / App.push work from any controller.
 local handles: any = { open = nil, push = nil }
 
+-- A hold (the trailer director's shots, dev-only): while one is set, or the trailer flag is
+-- (Shared/Core/Trailer.active), toasts (the server's and App.push) and the "+N" pops are
+-- dropped, and only the windows the hold lists may open (App.open(nil) still closes).
+-- App.hold({ windows = { [id] = true } }); App.hold(nil) lifts it.
+local hold: any = nil
+function App.hold(h: any?)
+	hold = h
+end
+local function quiet(): boolean
+	return hold ~= nil or Trailer.active(player)
+end
+App.quiet = quiet
+
 function App.open(id: string?, arg: any?)
+	if id ~= nil and quiet() and not (hold and type(hold.windows) == "table" and hold.windows[id]) then
+		return
+	end
 	if handles.open then
 		handles.open(id, arg)
 	end
 end
 
 function App.push(toast: any)
+	if quiet() then
+		return
+	end
 	if handles.push then
 		handles.push(toast)
 	end
@@ -192,6 +215,9 @@ local function Toasts(_props: any)
 	handles.push = toasts.push
 	React.useEffect(function()
 		local c = Remotes.Event("Toast").OnClientEvent:Connect(function(text, kind, icon)
+			if quiet() then
+				return
+			end
 			toasts.push({ text = text, kind = kind or "info", icon = icon })
 		end)
 		return function()
@@ -206,6 +232,9 @@ local function Pops(props: any)
 	local pops = GainPops.usePops()
 	React.useEffect(function()
 		local c = Remotes.Event("Gain").OnClientEvent:Connect(function(amount, kind)
+			if quiet() then
+				return
+			end
 			pops.add(amount, kind)
 		end)
 		return function()

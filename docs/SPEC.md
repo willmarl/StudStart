@@ -70,6 +70,7 @@ StudStart/
       server/ client/ shared/   the code (shared/Text.luau: its keyed sentences)
       checks/<id>.luau      Lune checks (run by tools/check)
       smoke.luau            a Studio smoke script (Server context; uses the Dev hook)
+      tools/...             tools the feature brings into the game's tools/ (manifest `tools`)
       shots/                reference screenshots (PC + phone) to compare against
   tools/                    the CLI (Lune): new, add, remove, generate, doctor, list
   docs/  SPEC.md (this), CONTRACT.md (the plug-in API, written with the core), INDEX.md (generated:
@@ -100,6 +101,7 @@ return {
   counters = { reads = { "*" } },   -- core Counters it reads / writes
   checks = { "checks/quests" },
   smoke = "smoke",
+  tools = {},                       -- "tools/<path>.luau" files `add` copies into the game's tools/
 }
 ```
 
@@ -126,6 +128,8 @@ installed features' manifests. The core uses it so no shared file is ever edited
 - **Checks:** tools/check discovers src/features/*/checks.
 - **Text:** each feature's `shared/Text.luau` (keys `<id>.<name>`), read by `Shared.Core.Loc`;
   the generator writes `docs/loc/<Game>-source.csv` from every table, so add / remove keep it.
+- **The trailer flag:** `Shared.Core.Trailer.active(player)` is true while the trailer director
+  films a shot; the core App and Sounds honour it, and every feature's own timed pop-up checks it.
 
 ## The CLI
 - `lune run new <Name> [--currency Coins] [--into <dir>] [--with a,b,c | --preset base|simulator]`
@@ -152,7 +156,11 @@ a chest station in the world), `friendboost`, `leaderboards` (world boards, scro
 `starterpack`, `settings`.
 Simulator: `pets` (pets, equip, storage), `crates` (bronze/silver/gold world stations, the crate
 window with x1 / x10 / Auto, the results popup), `inventory`, `rebirth`, `afkpit`, `minigames`.
-Later: the roguelite run loop and the Hub + Match places (from HarvestHex), the trailer director.
+Launch: `trailer` (the trailer director, from SpiritDrift: a Dev button per shot, red slates, a
+scripted camera and input, UI modes, the music held; agent recording by a Workspace attribute
+and ffmpeg gdigrab; brings `tools/trailer/assemble.luau`, which cuts the 40 s, 15 s and 9:16
+edits at the slates).
+Later: the roguelite run loop and the Hub + Match places (from HarvestHex).
 
 ## Done means
 A fresh `lune run new TestGame --preset simulator` builds, its checks pass (the `loc` check

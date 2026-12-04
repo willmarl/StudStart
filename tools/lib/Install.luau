@@ -3,7 +3,9 @@
 	add / remove, the shared work (tools/add, tools/remove, tools/new):
 	  Install.add(gameDir, ids, { force?, set?, noChecks? }) -> report
 	  Install.remove(gameDir, ids, { force? }) -> report
-	Copies catalog/<id> into <game>/src/features/<id> (needs first; settings substituted),
+	Copies catalog/<id> into <game>/src/features/<id> (needs first; settings substituted), and
+	the tools it brings (manifest `tools`: catalog/<id>/tools/... -> <game>/tools/..., e.g. the
+	trailer's tools/trailer/assemble.luau, run in the game as `lune run tools/trailer/assemble`),
 	regenerates (Registry, project file, FEATURES.md), runs that feature's checks in the game,
 	and collects the `TODO(agent)` markers left for the agent.
 ]]
@@ -46,6 +48,9 @@ local function wiring(m: any): string
 	if m.products and #m.products > 0 then
 		table.insert(parts, `products x{#m.products}`)
 	end
+	for _, t in m.tools or {} do
+		table.insert(parts, "tool " .. t)
+	end
 	return table.concat(parts, ", ")
 end
 
@@ -82,7 +87,15 @@ function Install.add(gameDir: string, ids: { string }, opts: any?): any
 				fs.removeDir(dest)
 			end
 			local m = cat[id]
-			local files = Cli.copyTree(`{Cli.CATALOG}/{id}`, dest, settingsVars(base, m, cfg, o.set), `src/features/{id}`)
+			local vars = settingsVars(base, m, cfg, o.set)
+			local files = Cli.copyTree(`{Cli.CATALOG}/{id}`, dest, vars, `src/features/{id}`, { tools = true })
+			-- the feature's own tools land in the game's tools/ (`lune run tools/<...>` there)
+			for _, t in m.tools or {} do
+				local to = `{gameDir}/{t}`
+				Cli.ensureDir(string.match(to, "^(.*)/[^/]+$"))
+				fs.writeFile(to, Cli.substitute(fs.readFile(`{Cli.CATALOG}/{id}/{t}`), vars))
+				table.insert(files, t)
+			end
 			table.insert(report.added, id)
 			table.insert(report.lines, `  {id}  {#files} files -> src/features/{id}`)
 			table.insert(report.lines, `        wired: {wiring(m)}`)
@@ -124,9 +137,21 @@ function Install.remove(gameDir: string, ids: { string }, opts: any?): any
 	if #report.blocked > 0 and not o.force then
 		return report
 	end
+	local installed = Gen.manifests(gameDir)
 	for _, id in ids do
 		local dir = `{gameDir}/src/features/{id}`
 		if fs.isDir(dir) then
+			-- the tools it brought (then their folder, once empty)
+			for _, t in (installed[id] and installed[id].tools) or {} do
+				local path = `{gameDir}/{t}`
+				if fs.isFile(path) then
+					fs.removeFile(path)
+				end
+				local folder = string.match(path, "^(.*)/[^/]+$")
+				if folder and fs.isDir(folder) and #fs.readDir(folder) == 0 and folder ~= `{gameDir}/tools` then
+					fs.removeDir(folder)
+				end
+			end
 			fs.removeDir(dir)
 			table.insert(report.removed, id)
 		else
