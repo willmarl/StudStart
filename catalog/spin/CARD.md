@@ -6,6 +6,8 @@ a MEGA PRIZE with pity. Ported from HarvestHex (DigPower's wheel).
 - **Player sees:** a "Spin" icon top right (badge = spins usable now). The window: the StudKit
   SpinWheel left, the legend (art, name, chance), "Free spin in 21:40" / "Free spin ready!", the
   Spin (n) button, and the 1 / 3 / 10 Spins packs (only where paid random items are allowed).
+  A "Free spin ready!" toast when the free spin comes due while they play (`SpinMath.freeCameDue`;
+  not on join, not for bought spins, which toast "+N Spins").
 - **Files:** `shared/SpinConfig` (slices, packs, pity: edit here), `shared/SpinMath` (rules,
   pure), `shared/SpinLayout` (geometry, pure), `shared/SpinSave`, `shared/SpinRewards` (reward
   kind `spins`), `server/SpinService`, `client/SpinWindow`, `checks/spin`, `smoke.luau`.

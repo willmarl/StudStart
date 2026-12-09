@@ -310,6 +310,13 @@ function QuestMath.ready(q: any, stats: { [string]: number }): number
 	return n
 end
 
+-- The "Quest complete!" toast: more quests are done-and-unclaimed than at the last look. `before`
+-- nil = the first look since the player joined (no toast: the badge already shows them).
+QuestMath.Notice = "Quest complete!" -- (fixed text: Roblox translates it by itself; no emoji)
+function QuestMath.newlyDone(before: number?, after: number): boolean
+	return before ~= nil and after > before
+end
+
 function QuestMath.claimedCount(list: { any }?): number
 	local n = 0
 	for _, quest in list or {} do

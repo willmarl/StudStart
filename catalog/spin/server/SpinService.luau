@@ -10,7 +10,8 @@
 	Spins3 / Spins10 bank spins; Store.onCheck refuses them where the policy restricts paid random
 	items (the server asks PolicyService; a failed lookup is "restricted": fail closed).
 	Analytics: SpinUsed ("Kind - Free | Banked", "Prize - <id>", "Pity - Yes | No"), the currency
-	as the "Spin" source. Dev: spinReady, spins (value), spinPityNext, paidRandom (true / false).
+	as the "Spin" source. Toast: "Free spin ready!" when the free spin comes due while the player is
+	here (SpinMath.freeCameDue; checked every 10 s, not on join). Dev: spinReady, spins (value), spinPityNext, paidRandom (true / false).
 ]]
 
 local Players = game:GetService("Players")
@@ -30,12 +31,19 @@ function SpinService.Start(ctx: any)
 	local lastSpin: { [Player]: number } = {}
 	local policy: { [Player]: boolean } = {} -- true = paid random items allowed
 	local devPolicy: { [Player]: boolean } = {}
+	local freeWas: { [Player]: boolean } = {} -- the free spin was ready at the last look (the toast)
 	local rng = Random.new()
 
 	local function mark(player: Player)
 		local d = ctx.Data.Get(player)
 		if d then
-			player:SetAttribute("SpinsReady", SpinMath.ready(d.Spin, os.time()))
+			local now = os.time()
+			local free = SpinMath.status(d.Spin, now)
+			if SpinMath.freeCameDue(freeWas[player], free) then
+				ctx.Notify.toast(player, SpinMath.Notice, "success", "spin")
+			end
+			freeWas[player] = free
+			player:SetAttribute("SpinsReady", SpinMath.ready(d.Spin, now))
 		end
 	end
 
@@ -191,6 +199,7 @@ function SpinService.Start(ctx: any)
 		lastSpin[player] = nil
 		policy[player] = nil
 		devPolicy[player] = nil
+		freeWas[player] = nil
 	end)
 end
 

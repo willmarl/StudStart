@@ -5,7 +5,8 @@ Quests window. Ported from DigPower's quests via HarvestHex (both shipped).
 
 - **Player sees:** a "Quests" button top right with the count of quests ready to claim. Its window:
   Daily / Weekly tabs (the count ready on each), one row per quest (icon, text, bar, reward chips,
-  Claim), the reset countdown, and a bonus row for finishing the whole daily set.
+  Claim), the reset countdown, and a bonus row for finishing the whole daily set. A "Quest
+  complete!" toast when a quest finishes while they play (`QuestMath.newlyDone`; not on join).
 - **How it counts:** a quest is the GROWTH of one core counter (`d.Counters`) since it was dealt.
   So a quest about anything is a counter key: the game's loop (or a feature) calls
   `ctx.Counters.add(player, "GemsFound")` and a kind in `shared/QuestConfig` names `GemsFound`.

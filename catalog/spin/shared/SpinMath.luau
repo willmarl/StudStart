@@ -170,6 +170,14 @@ function SpinMath.ready(spin: any, now: number): number
 	return banked + (if free then 1 else 0)
 end
 
+-- The "Free spin ready!" toast: the free spin came due since the last look. `wasFree` nil = the
+-- first look since the player joined (no toast: the badge already shows it). Banked spins don't
+-- count (a bought spin has its own "+N Spins" toast).
+SpinMath.Notice = "Free spin ready!" -- (fixed text: Roblox translates it by itself; no emoji)
+function SpinMath.freeCameDue(wasFree: boolean?, isFree: boolean): boolean
+	return wasFree == false and isFree
+end
+
 function SpinMath.plusText(n: number, player: any?): string
 	if n == 1 then
 		return "+1 Spin"

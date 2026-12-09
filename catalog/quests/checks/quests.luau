@@ -10,6 +10,11 @@ return function(ctx)
 	local C = M.Config
 	local Q = "quests: "
 
+	-- the "Quest complete!" toast: the done-and-unclaimed count going up while the player is here
+	check(Q .. "toast: a quest finishing toasts", M.newlyDone(0, 1) and M.newlyDone(1, 3))
+	check(Q .. "toast: not on join, not on a claim, not when nothing changed", not M.newlyDone(nil, 2) and not M.newlyDone(2, 1) and not M.newlyDone(1, 1))
+	check(Q .. "toast: fixed text, no emoji", type(M.Notice) == "string" and M.Notice ~= "" and utf8.len(M.Notice) == #M.Notice)
+
 	-- the save
 	local d = Save.template(Save.fragments(shared.Features))
 	check(Q .. "save field Quests in the template", type(d.Quests) == "table" and d.Quests.Day == 0 and #d.Quests.Daily == 0)

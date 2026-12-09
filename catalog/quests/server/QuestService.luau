@@ -22,6 +22,8 @@
 	                   one claim at a time per player; Lines / Bonus = the granted lines in the
 	                   player's language (RewardMath.apply with ctx.player)
 	Attribute: QuestsReady (Player) = quests done and not claimed (the HUD badge).
+	Toast: "Quest complete!" when that count goes up while the player is here (QuestMath.newlyDone;
+	not on join, not when a claim lowers it). Quests finish on the tick below, so within TickSeconds.
 	Analytics: QuestClaim (Kind, Period), QuestBonus; the currency as source "Quest".
 	Dev: questsFinish (every quest of both sets done now), questsReset (new sets now),
 	questsClaim (value "Daily:1": the ClaimQuest path, for the smoke test).
@@ -40,6 +42,7 @@ local rng = Random.new()
 
 function QuestService.Start(ctx: any)
 	local busy: { [Player]: boolean } = {}
+	local lastReady: { [Player]: number } = {} -- the badge at the last look (the toast compares)
 	local lastGet: { [Player]: number } = {}
 
 	-- Deal new sets (inside an Update) for any period that rolled over.
@@ -65,7 +68,12 @@ function QuestService.Start(ctx: any)
 				return
 			end
 		end
-		player:SetAttribute(QuestMath.Attribute, QuestMath.ready(d[QuestMath.Key], QuestMath.stats(d)))
+		local ready = QuestMath.ready(d[QuestMath.Key], QuestMath.stats(d))
+		if QuestMath.newlyDone(lastReady[player], ready) then
+			ctx.Notify.toast(player, QuestMath.Notice, "success", "quests")
+		end
+		lastReady[player] = ready
+		player:SetAttribute(QuestMath.Attribute, ready)
 	end
 
 	local function entries(q: any, stats: any, period: string): { any }
@@ -211,6 +219,7 @@ function QuestService.Start(ctx: any)
 	Players.PlayerRemoving:Connect(function(player)
 		busy[player] = nil
 		lastGet[player] = nil
+		lastReady[player] = nil
 	end)
 	-- the badge and the rollover (a new UTC day / week deals a new set without a rejoin)
 	task.spawn(function()

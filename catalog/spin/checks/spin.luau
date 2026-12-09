@@ -18,6 +18,15 @@ return function(ctx)
 	check(T .. "save field in the template", type(d.Spin) == "table" and d.Spin.Banked == 0 and d.Spin.SinceMega == 0)
 	check(T .. "sanitize repairs junk", SpinSave.sanitize({ Banked = -4, NextFree = 0 / 0 }).Banked == 0 and SpinSave.sanitize(7).Spun == 0)
 
+	-- the "Free spin ready!" toast: only when the free spin comes due while the player is here
+	check(T .. "toast: the free spin coming due toasts once", SpinMath.freeCameDue(false, true) and not SpinMath.freeCameDue(true, true))
+	check(T .. "toast: not on join, not while it's still on its timer", not SpinMath.freeCameDue(nil, true) and not SpinMath.freeCameDue(false, false))
+	check(T .. "toast: fixed text, no emoji", type(SpinMath.Notice) == "string" and SpinMath.Notice ~= "" and utf8.len(SpinMath.Notice) == #SpinMath.Notice)
+	local spinRec = { NextFree = now + 30, Banked = 0 }
+	local freeBefore = SpinMath.status(spinRec, now)
+	local freeAfter = SpinMath.status(spinRec, now + 31)
+	check(T .. "toast: the timer running out reads as came due", SpinMath.freeCameDue(freeBefore, freeAfter))
+
 	-- odds
 	local odds = SpinMath.odds()
 	local sum = 0
