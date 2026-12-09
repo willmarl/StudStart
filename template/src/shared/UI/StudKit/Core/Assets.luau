@@ -18,6 +18,8 @@ local Assets = {
 	-- shapes
 	hex = "rbxassetid://1215692026", -- white rounded flat-top hexagon with a soft shade (the image behind
 	-- the free Creator Store decal 1215692028 "Hexagon [Gradient]" by ShireStorage); HexMap tints it
+	chevronFill = "rbxassetid://81300701761293", -- Primitives/Chevron's shape, white (a UIGradient colours it)
+	chevronOutline = "rbxassetid://70685590332223", -- the same shape grown by its outline, white (tinted navy)
 	-- glyphs
 	-- Roblox's own Robux icon from the client's built-in content (white, tintable; the
 	-- same art CoreGui uses). The text glyph utf8.char(0xE002) draws it inline in any font.
