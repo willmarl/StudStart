@@ -14,7 +14,10 @@
 	their own components. Never subscribe the root to every attribute or every save push: a
 	whole-HUD re-render costs ~20 ms and HP regen writes an attribute ~5x a second (frame hitches).
 
-	A HUD entry: { slot, id, label, icon, window?, variant?, order?, badgeAttr?, hideAttr?, countdownAttr? }
+	A HUD entry: { slot, id, label, icon, window?, variant?, order?, badgeAttr?, progressAttr?, hideAttr?, countdownAttr? }
+	  progressAttr   a LocalPlayer attribute holding a fraction 0..1 (how close the next goal is):
+	                 under 1 a red "45%" badge, 1 or more a green "READY" (DigPower's Rebirth
+	                 button). It wins over badgeAttr; a non-number shows nothing (e.g. maxed out)
 	  badgeAttr      a LocalPlayer attribute: a number > 0 shows that number in a red dot, true
 	                 shows "!", a non-empty string ("1:47", "NEW") shows a small dark pill
 	  countdownAttr  a LocalPlayer attribute holding a SERVER time (Workspace:GetServerTimeNow()):
@@ -121,6 +124,17 @@ end
 -- StudKit Badge props for an entry (nil = no badge). `now` = the server time (countdowns). A
 -- countdown is a self-ticking pill (Badge `countdownTo`): only the pill re-renders each second.
 local function badgeOf(item: any, attrs: any, now: number?): any
+	local p = item.progressAttr and attrs[item.progressAttr]
+	if type(p) == "number" and p == p then
+		local ready = p >= 1
+		return {
+			kind = "dot",
+			text = if ready then "READY" else `{math.clamp(math.floor(p * 100 + 1e-6), 0, 99)}%`,
+			variant = if ready then "success" else "danger",
+			notifyKey = ready, -- (the badge sound plays again when it turns READY, not on every %)
+			attention = ready, -- (a percent doesn't light the nav's More "!"; READY does)
+		}
+	end
 	local v = item.badgeAttr and attrs[item.badgeAttr]
 	if type(v) == "number" and v > 0 then
 		return v
@@ -137,13 +151,13 @@ local function badgeOf(item: any, attrs: any, now: number?): any
 end
 App.badgeOf = badgeOf
 
--- every LocalPlayer attribute a HUD entry reads (badgeAttr / hideAttr / countdownAttr): the HUD
+-- every LocalPlayer attribute a HUD entry reads (badgeAttr / progressAttr / hideAttr / countdownAttr): the HUD
 -- re-renders when one of THESE changes, never on Hp & co
 local function attrNames(lists: { { any } }): { string }
 	local seen, out = {}, {}
 	for _, list in lists do
 		for _, item in list do
-			for _, k in { "badgeAttr", "hideAttr", "countdownAttr" } do
+			for _, k in { "badgeAttr", "progressAttr", "hideAttr", "countdownAttr" } do
 				local n = item[k]
 				if type(n) == "string" and not seen[n] then
 					seen[n] = true

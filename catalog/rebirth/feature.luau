@@ -10,7 +10,7 @@ return {
 	client = "client/RebirthClient",
 	remotes = { functions = { "Rebirth" }, events = {} },
 	hud = {
-		{ slot = "nav", id = "rebirth", label = "Rebirth", icon = "rebirth", variant = "pink", window = "rebirth", order = 50, badgeAttr = "RebirthReady" },
+		{ slot = "nav", id = "rebirth", label = "Rebirth", icon = "rebirth", variant = "pink", window = "rebirth", order = 50, progressAttr = "RebirthProgress" }, -- ("57%", then a green READY)
 	},
 	windows = { rebirth = "client/RebirthWindow" },
 	dev = {

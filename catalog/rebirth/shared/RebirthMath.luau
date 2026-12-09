@@ -72,6 +72,20 @@ function RebirthMath.can(rebirths: number, have: number, skip: boolean?): (boole
 	return true, nil, cost
 end
 
+-- How close the next rebirth is, for the HUD badge (App progressAttr): have / cost as a fraction
+-- rounded DOWN to a whole percent (so the attribute changes at most 100 times a rebirth), 1 when
+-- affordable, nil when maxed out (no badge).
+function RebirthMath.progress(rebirths: number, have: number): number?
+	if rebirths >= Config.Max then
+		return nil
+	end
+	local cost = RebirthMath.cost(rebirths)
+	if cost <= 0 or have >= cost then
+		return 1
+	end
+	return math.floor(math.max(0, have) / cost * 100) / 100
+end
+
 -- A save field back to zero: a number -> 0, a table -> {} (Config.Resets).
 local function reset(d: any, key: string)
 	local v = d[key]

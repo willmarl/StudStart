@@ -115,10 +115,14 @@ item for Robux.
 ## HUD and windows
 HUD slots: `nav` (left: the game's core menus only), `liveops` (top right: daily, spin, gifts,
 quests, events), `bottom`, `currency` (slots `bottom` / `currency` are declared but not drawn by
-the core yet). An entry: `{ slot, id, label, icon, window?, variant?, order?, badgeAttr?, hideAttr?,
-countdownAttr? }`. All three are LocalPlayer attributes the feature's server sets:
+the core yet). An entry: `{ slot, id, label, icon, window?, variant?, order?, badgeAttr?, progressAttr?, hideAttr?,
+countdownAttr? }`. All four are LocalPlayer attributes the feature's server sets:
 - `badgeAttr`: a number > 0 shows that number in a red dot, `true` shows "!", a non-empty string
   ("NEW", "1:47") shows a small dark pill.
+- `progressAttr`: a fraction 0..1, how close the next goal is: under 1 a red "57%" badge, 1 or more
+  a green "READY" (the sound plays when it turns READY). It wins over `badgeAttr`; nil = no badge
+  (e.g. maxed out). Write it rounded to whole percents and only when it changes (rebirth:
+  `RebirthMath.progress`, DigPower's Rebirth button).
 - `countdownAttr`: a SERVER time (`Workspace:GetServerTimeNow()` + seconds). While `badgeAttr` shows
   nothing, a dark pill counts down to it ("1:47"); the pill ticks itself each second on the client
   (StudKit Badge `countdownTo`: only the pill re-renders), so the server sets it once, not every

@@ -3,8 +3,8 @@
 Start over for a permanent multiplier: DigPower's rebirth ladder and Rebirth window, on the
 game's one currency ({{currency}}).
 
-- **Player sees:** a pink "Rebirth" button in the left nav ("!" when the next rebirth is
-  affordable). The window compares "Now / Rebirth N" with "Rebirth N+1" (the {{currency}}
+- **Player sees:** a pink "Rebirth" button in the left nav with how close the next rebirth is
+  ("57%" in red, a green "READY" when affordable; none at Max). The window compares "Now / Rebirth N" with "Rebirth N+1" (the {{currency}}
   multiplier, x1 -> x2 -> x3 ...), the {{currency}} bar over the buttons, Rebirth (dark until the
   bar is full: a click offers the cheapest pack that covers the rest) and Skip Rebirth (R$ 49).
 - **Rules:** rebirth r+1 costs `First[r+1].Cost`, then `BaseCost x CostGrowth^(r-#First)`; the
@@ -13,8 +13,8 @@ game's one currency ({{currency}}).
 - **Files:** `shared/RebirthConfig` (the ladder, Resets), `shared/RebirthMath` (pure rules),
   `shared/RebirthSave` (`d.Rebirth = { Count }`), `server/RebirthService`,
   `client/RebirthClient`, `client/RebirthWindow`, `checks/rebirth`, `smoke.luau`.
-- **Plugs into:** save field `Rebirth`; remote `Rebirth`; HUD nav `rebirth` (badgeAttr
-  `RebirthReady`); window `rebirth`; Boosts source `rebirth` (the currency only); product
+- **Plugs into:** save field `Rebirth`; remote `Rebirth`; HUD nav `rebirth` (progressAttr
+  `RebirthProgress`; `RebirthReady` stays set too); window `rebirth`; Boosts source `rebirth` (the currency only); product
   `SkipRebirth` (R$ 49); dev `rebirthAfford`, `rebirthNow`, `rebirthReset`; analytics
   `Rebirth`, `SkipRebirth`, sink `Rebirth`; counter `Rebirths`; attributes `Rebirths`,
   `RebirthReady`, `CanRebirthMore`.

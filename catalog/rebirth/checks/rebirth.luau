@@ -25,6 +25,13 @@ return function(ctx)
 	check(R .. "the multiplier is 1 + every rung's Mult (x1, x2, x3 ...)", M.mult(0) == 1 and M.mult(1) == 1 + C.First[1].Mult and M.mult(#C.First + 2) == M.mult(#C.First) + 2 * C.MultPerRebirth)
 	check(R .. "junk rebirth counts read as 0", M.mult(-3) == 1 and M.mult(0 / 0) == 1 and M.cost(nil) == C.First[1].Cost)
 
+	-- the HUD badge's progress ("57%", then READY; nil at Max = no badge)
+	local c0 = M.cost(0)
+	check(R .. "progress: a whole percent, rounded down", M.progress(0, 0) == 0 and M.progress(0, c0 * 0.576) == 0.57 and M.progress(0, c0 - 1) < 1)
+	check(R .. "progress: affordable = 1 (READY), more than enough too", M.progress(0, c0) == 1 and M.progress(0, c0 * 5) == 1)
+	check(R .. "progress: maxed out = nil (no badge)", M.progress(C.Max, 10 ^ 12) == nil)
+	check(R .. "progress: the HUD entry reads it", fs.readFile("src/features/rebirth/feature.luau"):find('progressAttr = "RebirthProgress"', 1, true) ~= nil)
+
 	-- the rule
 	check(R .. "short of the cost: refused with the cost", select(2, M.can(0, C.First[1].Cost - 1)) == "short" and select(3, M.can(0, 0)) == C.First[1].Cost)
 	check(R .. "enough: allowed", (M.can(0, C.First[1].Cost)))

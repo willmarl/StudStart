@@ -4,8 +4,9 @@
 	  Rebirth () -> { Ok, Reason?, Code? ("max" | "short"), Rebirths? }
 	      the client can't ask for a skip: that's the SkipRebirth product (R$ 49), which rebirths
 	      the same way without the cost (refused before the prompt at Max).
-	Player attributes: Rebirths (the count), RebirthReady (true when you can afford the next one:
-	the nav button's "!" badge), CanRebirthMore (false at Max: the window hides Skip Rebirth).
+	Player attributes: Rebirths (the count), RebirthReady (true when you can afford the next one),
+	RebirthProgress (RebirthMath.progress: 0..1, the nav button's "57%" / READY badge; nil at Max),
+	CanRebirthMore (false at Max: the window hides Skip Rebirth).
 	Dev: rebirthAfford (gives the next cost), rebirthNow (a free rebirth), rebirthReset (0).
 	Analytics: Rebirth (value = the new count; "Skip - Yes|No"), the cost as a sink "Rebirth".
 	-- TODO(agent): anything else a rebirth does in this game (send the player home, rebuild the
@@ -33,6 +34,7 @@ function RebirthService.Start(ctx: any)
 		local r = d.Rebirth.Count
 		player:SetAttribute("Rebirths", r)
 		player:SetAttribute("RebirthReady", (RebirthMath.can(r, d[key] or 0, false)))
+		player:SetAttribute("RebirthProgress", RebirthMath.progress(r, d[key] or 0))
 		player:SetAttribute("CanRebirthMore", (RebirthMath.can(r, 0, true)))
 	end
 
@@ -121,6 +123,10 @@ function RebirthService.Start(ctx: any)
 					local ready = (RebirthMath.can(d.Rebirth.Count, d[key] or 0, false))
 					if player:GetAttribute("RebirthReady") ~= ready then
 						player:SetAttribute("RebirthReady", ready)
+					end
+					local progress = RebirthMath.progress(d.Rebirth.Count, d[key] or 0)
+					if player:GetAttribute("RebirthProgress") ~= progress then
+						player:SetAttribute("RebirthProgress", progress)
 					end
 				end
 			end

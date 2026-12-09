@@ -173,6 +173,16 @@ return function(ctx)
 		check(P .. "badgeOf: a future countdownAttr = a self-ticking pill", type(b) == "table" and b.kind == "pill" and b.countdownTo == 1107 and b.text == nil)
 		check(P .. "badgeOf: badgeAttr wins over the countdown", App.badgeOf(item, { B = 3, At = 1107 }, 1000) == 3)
 		check(P .. "badgeOf: a past countdown = no badge", App.badgeOf(item, { At = 900 }, 1000) == nil)
+		-- progressAttr (DigPower's Rebirth button): "57%" in red, then a green READY
+		local prog = { progressAttr = "Pr", badgeAttr = "B" }
+		local half = App.badgeOf(prog, { Pr = 0.574, B = true }, 1000)
+		check(P .. "badgeOf: a progress fraction = a red percent (wins over badgeAttr)", type(half) == "table" and half.text == "57%" and half.variant == "danger" and half.notifyKey == false and half.attention == false)
+		local done = App.badgeOf(prog, { Pr = 1 }, 1000)
+		check(P .. "badgeOf: progress 1 = a green READY", type(done) == "table" and done.text == "READY" and done.variant == "success" and done.notifyKey == true and done.attention == true)
+		check(P .. "badgeOf: 0.57 reads 57% (not 56: 0.57 * 100 = 56.99...)", App.badgeOf(prog, { Pr = 0.57 }, 1000).text == "57%" and App.badgeOf(prog, { Pr = 0.29 }, 1000).text == "29%")
+		check(P .. "badgeOf: 0.999 still reads 99%, never 100%", App.badgeOf(prog, { Pr = 0.999 }, 1000).text == "99%")
+		check(P .. "badgeOf: no progress (maxed) falls back to badgeAttr", App.badgeOf(prog, { B = 2 }, 1000) == 2 and App.badgeOf(prog, {}, 1000) == nil)
+		check(P .. "attrNames: includes progressAttr", table.concat(App.attrNames({ { prog } }), ",") == "B,Pr")
 	end
 
 	-- State.useSaveSelector on a live React

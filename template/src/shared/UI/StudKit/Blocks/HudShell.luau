@@ -391,6 +391,8 @@ end
 	counters, liveOps }, ZIndex. Entries:
 	  counters { id, icon, value, style?, format?, onPlus? }
 	  nav      { id, label, icon, variant, badge? ("!" / true / a number / Badge props), onActivated }
+	           (Badge props with `attention = false`, e.g. a progress "47%": shown on the button, but
+	           not counted for the More button's "!" when the entry is on another page)
 	  liveOps  { id, label, icon, badge?, tooltip?, onActivated }
 	  toggles  { id, icon, on, label?, tooltip?, tooltipText?, onActivated }
 	  gear     { icon? ("settings"), tooltip? ("Settings"), onActivated }
@@ -428,7 +430,10 @@ function HudShell.Block(props: any)
 			local hiddenBadge = false
 			for k, item in data.nav do
 				local shownHere = k > (p - 1) * l.nav.perPage and k <= p * l.nav.perPage
-				if not shownHere and item.badge then
+				-- (a badge marked `attention = false`, like a progress "47%", is information, not a
+				-- call to come back: it doesn't light More's "!")
+				local b = item.badge
+				if not shownHere and b and not (type(b) == "table" and b.attention == false) then
 					hiddenBadge = true
 				end
 			end
