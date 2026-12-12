@@ -3,7 +3,7 @@
 	"Server") while Playing with one player; it returns "PASS ..." or "FAIL ...". Drives the feature
 	only through the Dev hook: freeRewardsReset, group (simulated membership), freeRewardsClaim
 	(the window's Claim, same code as the remote). It also finds the station the server built
-	(inside its footprint, no coplanar faces) and walks the character onto its plate and off
+	(inside its footprint, no coplanar faces, standing on the floor) and walks the character onto its plate and off
 	again: the server's FreeRewardsOnPad turns on and off (the client opens the window on it).
 ]]
 
@@ -63,6 +63,8 @@ step("the station stands in its footprint", inside)
 step("its plate is where FreeStation says", pad ~= nil and (pad.Position - FreeStation.padCFrame().Position).Magnitude < 0.01)
 local okC, Coplanar = pcall(require, Shared.Core:FindFirstChild("Coplanar"))
 step("no coplanar faces in what the server built", folder ~= nil and okC and #Coplanar.scan(folder, { floorY = World.floorY }) == 0)
+local okG, Ground = pcall(require, Shared.Core:FindFirstChild("Ground"))
+step("what the server built stands on the floor (no sinking, no floating)", folder ~= nil and okG and #Ground.scan(folder, { floorY = World.floorY }) == 0)
 
 step("freeRewardsReset", hook:Invoke(p, "freeRewardsReset").Ok == true)
 step("unclaimed: the station lights up for this player", p:GetAttribute("FreeRewardsOpen") == true and p:GetAttribute("FreeRewardsClaimed") == false)

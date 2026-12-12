@@ -23,7 +23,7 @@ chest; the station from DinoDig's.
   player attributes `FreeRewardsOnPad` (the server's plate poll), `FreeRewardsOpen`,
   `FreeRewardsClaimed`; window `freerewards` (opened from the plate); no HUD entry; dev `group`
   (simulate membership), `freeRewardsReset` (+ hook-only `freeRewardsClaim`); analytics
-  `FreeRewardsClaim`, source `FreeRewards`. Its check uses the core's `Shared/Core/Coplanar`.
+  `FreeRewardsClaim`, source `FreeRewards`. Its check uses the core's `Shared/Core/Coplanar` and `Shared/Core/Ground`.
 - **Settings:** `groupId` (default 0 = "Coming soon" live; Studio can simulate a member) and
   `groupName`: `lune run add freerewards --set groupId=<id> --set groupName="<name>"`.
   Hand-place the station: `studstart.json` `"world": { "freerewards": { "station": { "x": .., "z": .. } } }`.
@@ -33,7 +33,7 @@ chest; the station from DinoDig's.
   and gold don't fit the game (FreeStation).
 - **Text:** `shared/Text.luau` (1 keyed sentence, `docs/localization.md`): "Join {group} on Roblox" (the group's name stays English).
 - **Prove it:** `lune run check-one freerewards` (the rules; no HUD entry; the station builds
-  under 45 parts, inside its footprint with its plate, no coplanar faces, claimed look and back;
+  under 45 parts, inside its footprint with its plate, no coplanar faces, on the floor, claimed look and back;
   the plate's attribute flips and the window's open / close edge). In Studio, Play and paste
   `smoke.luau` into execute_luau (Server): expect `PASS` (it walks onto the plate and off).
   Look at: the station from the spawn and up close, the window from the plate on PC and phone

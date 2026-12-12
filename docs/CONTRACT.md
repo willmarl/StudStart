@@ -199,7 +199,12 @@ margin and the walkway. `lune run generate` places every footprint (tools/lib/Ge
 - The core check fails on two footprints closer than the margin, or one off the baseplate; a
   feature's check should prove its parts stay inside its footprint (crates does) and that no two
   flat faces share a plane (z-fighting: `Shared.Core.Coplanar.scan(folder, { floorY })`, pure,
-  in Lune and in a smoke script; freerewards does).
+  in Lune and in a smoke script; freerewards does) and that every placed model stands on its
+  floor or support, neither sunk into it nor floating over it (`Shared.Core.Ground.scan(folder,
+  { floorY, supports? })`: each child of the folder is one model, a model with the attribute
+  `GroundSkip = true` floats on purpose; same places, freerewards does; unit tests:
+  `tools/checks/ground.luau`). In Studio, over a whole map or plot:
+  `require(game.ReplicatedStorage.Shared.Core.Ground:Clone()).scan(workspace.<Folder>, { floorY = 0, supports = { workspace.<Plot> } })`.
 
 ## Smoke scripts
 `smoke.luau` is pasted into Studio's `execute_luau` (Server) while Playing with one player; it

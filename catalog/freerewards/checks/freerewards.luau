@@ -171,6 +171,32 @@ return function(ctx)
 		flush:Destroy()
 	end
 
+	-- every placed thing touches the floor (no sinking, no floating): Shared/Core/Ground over the
+	-- build's children (the station, the plate, its rim)
+	local okG, Ground = pcall(function()
+		return Loader.require(shared.Core.Ground)
+	end)
+	check(T .. "Shared/Core/Ground is in the game (older games: copy it from StudStart's template/src/shared/Core)", okG and Ground ~= nil)
+	if okG and Ground then
+		local hits = Ground.scan(folder, { floorY = floor })
+		check(T .. "the station, the plate and its rim stand on the floor (no sinking, no floating)", #hits == 0, table.concat(hits, "; ", 1, math.min(#hits, 4)))
+		-- self-test: the station lifted half a stud IS caught, and sunk half a stud too
+		-- (Lune's Model has no PivotTo: move its parts)
+		local function lift(dy: number)
+			for _, p in station:GetDescendants() do
+				if p:IsA("BasePart") then
+					p.CFrame = p.CFrame + Vector3.new(0, dy, 0)
+				end
+			end
+		end
+		lift(0.5)
+		local up = Ground.scan(folder, { floorY = floor })
+		lift(-1)
+		local down = Ground.scan(folder, { floorY = floor })
+		lift(0.5)
+		check(T .. "self-test: the station 0.5 up floats, 0.5 down sinks", #up == 1 and string.find(up[1], "floating", 1, true) ~= nil and #down == 1 and string.find(down[1], "sinking", 1, true) ~= nil, `{table.concat(up, "; ")} | {table.concat(down, "; ")}`)
+	end
+
 	-- the named mounts where a mesh may swap in later
 	local have = {}
 	for _, x in folder:GetDescendants() do
