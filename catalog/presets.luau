@@ -4,8 +4,9 @@
 	`none` = just the core and the Foo plate.
 ]]
 
--- the universal live-ops every game keeps, whatever the genre
-local base = { "daily", "spin", "freerewards", "friendboost", "playtime", "quests", "leaderboards", "starterpack" }
+-- the universal live-ops every game keeps, whatever the genre, and the dev-only QA gallery
+-- (every model beside its icon; its contact sheet runs before every owner playtest)
+local base = { "daily", "spin", "freerewards", "friendboost", "playtime", "quests", "leaderboards", "starterpack", "devgallery" }
 
 -- base + the simulator set (collect pets from crates, rebirth for a multiplier, an AFK area with
 -- mini games)

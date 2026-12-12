@@ -43,6 +43,9 @@ The UI is StudKit (the `StudKit` repo next to StudStart): copied in with StudKit
   English parameters, and remotes carry data, never a finished sentence the other side wraps
   again (translate once, at the edge). Fixed text stays a plain string. The `loc` check proves
   it; the game's `docs/localization.md` has the rules.
+- Built things sit right: no two flat faces in one plane (`Shared.Core.Coplanar`) and every placed
+  model touches its floor or support, neither sunk nor floating (`Shared.Core.Ground`); a feature
+  that builds in the world runs both in its check and its smoke script (freerewards does).
 - Comments explain why, in plain words, with a web-dev analogy where it helps.
 - No personal machine or environment details anywhere (no host names, no offload notes).
 
@@ -160,6 +163,9 @@ Launch: `trailer` (the trailer director, from SpiritDrift: a Dev button per shot
 scripted camera and input, UI modes, the music held; agent recording by a Workspace attribute
 and ffmpeg gdigrab; brings `tools/trailer/assemble.luau`, which cuts the 40 s, 15 s and 9:16
 edits at the slates).
+QA (in `base`): `devgallery` (dev only: every item's model beside its icon far off the map, Dev
+buttons go / back / give one of every item, and a filmed tour that `tools/gallery/sheet.luau`
+cuts into contact sheets for a reviewer subagent; ported from BuildMarbleRun).
 Later: the roguelite run loop and the Hub + Match places (from HarvestHex).
 
 ## Done means

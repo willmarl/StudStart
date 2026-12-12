@@ -14,3 +14,5 @@ sourcemap.json
 Thumbs.db
 desktop.ini
 .DS_Store
+# QA output (contact sheets, captures): agent scratch, never committed
+.qa/
